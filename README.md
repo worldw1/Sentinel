@@ -1,6 +1,12 @@
 # Sentinel 1.4.0 · Paper 1.21.11
 
-[Download Sentinel 1.4.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
+[![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
+[![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
+![Paper 1.21.11](https://img.shields.io/badge/Paper-1.21.11-4255ac?style=flat-square)
+![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
+![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
+
+[Download Sentinel 1.4.0](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
 
 A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
 
@@ -12,7 +18,7 @@ A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel track
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the [IntelliJ project ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.4.0** folder containing settings.gradle and build.gradle.
+1. Download the [IntelliJ project ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.4.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
 3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.4.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
