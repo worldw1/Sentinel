@@ -110,7 +110,7 @@ final class Tools implements Listener {
             for(Counter.Kind kind:Counter.Kind.values()){
                 app.data.set(id+"."+kind,null);app.data.set(id+"."+kind+"-last",null);
             }
-            app.analysis.clear(uuid);app.monitor.clear(uuid);
+            app.analysis.clear(uuid);app.monitor.clear(uuid);app.data.set(id+".signals",null);
             app.dirty=true;s.sendMessage("Counters reset. Review history retained.");
         }else if(sub.equals("watchlist")){
             if(args.length!=3 || !List.of("add","remove").contains(args[2])){
@@ -133,7 +133,7 @@ final class Tools implements Listener {
             observing.put(staff.getUniqueId(),uuid);
             staff.setSpectatorTarget(p);staff.sendMessage("Use /sentinel return to exit.");
         }else if(sub.equals("freeze")){
-            if(p.isOp() || p.hasPermission("sentinel.exempt.freeze") || p.isOp() || !p.isOnGround() || p.isInsideVehicle()){
+            if(p.isOp() || p.hasPermission("sentinel.exempt.freeze") || !p.isOnGround() || p.isInsideVehicle()){
                 s.sendMessage("Player exempt, airborne or riding.");return true;
             }
             freezes.put(uuid,Bukkit.getCurrentTick());p.sendMessage("Staff temporarily paused movement for up to 30 seconds.");

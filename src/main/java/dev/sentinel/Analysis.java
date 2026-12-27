@@ -14,10 +14,13 @@ final class Analysis implements Listener {
     private final Map<UUID,Map<String,Trend>> samples=new HashMap<>();
     private final Map<UUID,Map<String,Integer>> previous=new HashMap<>();
     private final Map<UUID,Integer> moved=new HashMap<>();
-    private int span,min,percent,cooldown;
+    int span,min,percent,cooldown;
+    final Set<String> disabled=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     Analysis(Sentinel app){this.app=app;}
     void configure(){
         var c=app.getConfig();
+        disabled.clear();disabled.addAll(c.getStringList("disabled-checks"));
+        samples.clear();previous.clear();app.patterns.clearAll();
         span=Math.clamp(c.getInt("analysis.window-seconds",300),10,3600)*20;
         min=Math.clamp(c.getInt("analysis.minimum",20),5,2048);
         percent=Math.clamp(c.getInt("analysis.percent",80),50,100);
@@ -31,9 +34,9 @@ final class Analysis implements Listener {
     }
     boolean healthy(Player p){
         return p!=null && p.getGameMode()==GameMode.SURVIVAL && p.getPing()>=0 && p.getPing()<=180
-            && Bukkit.getTPS()[0]>=18.5 && !app.tools.frozen(p);
+            && Bukkit.getTPS()[0]>=18.5 && app.quality.reason(p).isEmpty();
     }
-    void clear(UUID id){samples.remove(id);previous.remove(id);moved.remove(id);}
+    void clear(UUID id){app.patterns.clear(id);samples.remove(id);previous.remove(id);moved.remove(id);}
     private Trend sample(Player p,String name,int value,boolean match) {
         Trend t=samples.computeIfAbsent(p.getUniqueId(),k->new TreeMap<>()).computeIfAbsent(name,k->new Trend());
         t.add(Bukkit.getCurrentTick(),span,value,match);
@@ -59,21 +62,25 @@ final class Analysis implements Listener {
         app.monitor.action(p,"anchor",ticks);
         if(!healthy(p))return;
         Trend t=sample(p,"Anchor",ticks,ticks<=3);
-        if(kind!=null) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t",
-            pattern(t,"AnchorConsistency "+ticks+"t ×"+t.count(ticks),t.frequent(t.count(ticks),min,percent)));
+        String extra=app.patterns.anchor(p,ticks);
+        if(kind!=null && app.enabled("AnchorConsistency") && extra.isEmpty())
+            extra=pattern(t,"AnchorConsistency "+ticks+"t ×"+t.count(ticks),t.frequent(t.count(ticks),min,percent));
+        if(kind!=null && app.enabled(kind.name())) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t",extra);
+        else if(!extra.isEmpty())app.notice(p,extra,true);
     }
-    void crystal(Player p,long nanos,double limit,double angle){
+    void crystal(Player p,Location at,long nanos,double limit,double angle){
         if(p==null)return;
         double ms=nanos/1e6;
         app.monitor.action(p,"crystal",ms);
         if(!healthy(p))return;
         int bucket=(int)Math.round(ms);
-        boolean quick=ms<=limit;
+        boolean quick=ms<=limit && app.enabled("CrystalA");
         Trend t=sample(p,"Crystal",bucket,quick);
         Trend aim=sample(p,"CrystalTurn",0,angle>100 && ms<=100);
-        boolean cadence=ms<=150 && t.frequent(t.count(bucket),min,percent);
-        boolean turns=aim.frequent(aim.hits,min,percent) && angle>100 && ms<=100;
-        String extra=pattern(t,turns?"CrystalC rapid turn "+aim.ratio():"CrystalB repeated "+bucket+"ms ×"+t.count(bucket),cadence||turns);
+        boolean cadence=app.enabled("CrystalB") && ms<=150 && t.frequent(t.count(bucket),min,percent);
+        boolean turns=app.enabled("CrystalC") && aim.frequent(aim.hits,min,percent) && angle>100 && ms<=100;
+        String extra=app.patterns.crystal(p,at,ms);
+        if(extra.isEmpty())extra=pattern(t,turns?"CrystalC rapid turn "+aim.ratio():"CrystalB repeated "+bucket+"ms ×"+t.count(bucket),cadence||turns);
         String timing=String.format(Locale.ROOT,"%.3f ms • %.1f°",ms,angle);
         if(quick) app.flag(p.getUniqueId(),Counter.Kind.CRYSTAL,"CrystalA "+timing,extra);
         else if(!extra.isEmpty()) app.notice(p,extra+" | "+timing,true);
@@ -85,11 +92,13 @@ final class Analysis implements Listener {
         int click=previous.getOrDefault(p.getUniqueId(),Map.of()).getOrDefault("totem-click",now-100);
         Trend inputs=sample(p,"TotemClick",now-click,fast && now-click<=ticks);
         boolean repeated=inputs.frequent(inputs.hits,min,percent);
+        String extra=app.patterns.totem(p,ticks,fast);
+        if(!extra.isEmpty() || !app.enabled("AutoTotemB"))return extra;
         return pattern(t,"AutoTotemB "+ticks+"t ×"+t.count(ticks)+" inventory "+inputs.ratio(),
             fast && (repeated || t.frequent(t.count(ticks),min,percent)));
     }
     private void interval(Player p,String name,int max) {
-        if(!healthy(p))return;
+        if(!healthy(p) || !app.enabled(name))return;
         int now=Bukkit.getCurrentTick();
         Integer then=previous.computeIfAbsent(p.getUniqueId(),k->new HashMap<>()).put(name,now);
         if(then==null || now-then>=span)return;
@@ -101,7 +110,7 @@ final class Analysis implements Listener {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void use(ProjectileLaunchEvent event){
         if(!(event.getEntity().getShooter() instanceof Player p))return;
-        if(event.getEntity() instanceof ThrownExpBottle)interval(p,"AutoXP",4);
+        if(event.getEntity() instanceof ThrownExpBottle && !app.patterns.mending(p))interval(p,"AutoXP",4);
         if(event.getEntity() instanceof ThrownPotion)interval(p,"AutoPot",12);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
@@ -129,12 +138,12 @@ final class Analysis implements Listener {
             });
             return;
         }
-        if(Bukkit.getPluginManager().isPluginEnabled("GrimAC"))return;
+        if(!app.enabled("InventoryMove") || Bukkit.getPluginManager().isPluginEnabled("GrimAC"))return;
         int now=Bukkit.getCurrentTick();
         boolean walking=now-moved.getOrDefault(p.getUniqueId(),now-10)<=1;
         Trend t=sample(p,"InventoryMove",0,walking);
         String note=pattern(t,"InventoryMove",walking && t.frequent(t.hits,min,percent));
         if(!note.isEmpty())app.notice(p,note,true);
     }
-    @EventHandler public void quit(PlayerQuitEvent e){clear(e.getPlayer().getUniqueId());}
+    @EventHandler public void quit(PlayerQuitEvent e){app.cases.baseline(e.getPlayer());clear(e.getPlayer().getUniqueId());}
 }

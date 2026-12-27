@@ -1,0 +1,134 @@
+package dev.sentinel;
+
+import org.bukkit.*;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import java.util.*;
+import java.time.Instant;
+import java.nio.file.*;
+import java.io.IOException;
+
+final class Casebook {
+    private final Sentinel app;
+    static final List<String> checks=List.of("ANCHOR1TICK","ANCHOR2TICK","ANCHOR3TICK","AnchorConsistency",
+        "AnchorD","AnchorE","CrystalA","CrystalB","CrystalC","CrystalD","CrystalE","AutoTotem","AutoTotemB",
+        "AutoTotemC","AutoTotemD","AutoTotemF","AutoRefill","AutoXP","AutoPot","AutoGap","AutoMend","AutoPearl",
+        "MacroA","InventoryMove");
+    Casebook(Sentinel app){this.app=app;}
+    private String family(String detail){
+        String key=detail.toLowerCase(Locale.ROOT);
+        if(key.startsWith("grim")||key.startsWith("airborne"))return "Grim";
+        if(key.contains("totem"))return "Totem";
+        if(key.contains("anchor"))return "Anchor";
+        if(key.contains("crystal"))return "Crystal";
+        return "Items";
+    }
+    void review(Player p,String detail){
+        if(detail.startsWith("AutoTotemF") || detail.contains("RoutingTest"))return;
+        app.data.set(p.getUniqueId()+".signals."+family(detail),System.currentTimeMillis());
+    }
+    void baseline(Player p){
+        String summary=app.analysis.summary(p.getUniqueId());
+        if(!summary.startsWith("No recent")){
+            app.data.set(p.getUniqueId()+".baseline",Instant.now()+" "+summary);app.dirty=true;
+        }
+    }
+    List<String> diagnosis(Player p){
+        String id=p.getUniqueId().toString();
+        List<String> families=new ArrayList<>();
+        for(String f:List.of("Grim","Totem","Anchor","Crystal","Items")){
+            long age=System.currentTimeMillis()-app.data.getLong(id+".signals."+f);
+            if(age>=0 && age<300000)families.add(f);
+        }
+        boolean uncertain=!app.quality.reason(p).isEmpty() || app.data.getLong(id+".disputed")>System.currentTimeMillis()-300000;
+        String status=Accuracy.priority(families.size(),uncertain);
+        return List.of("Review priority "+status+" • groups in 5 min "+families,
+            app.quality.describe(p),app.analysis.summary(p.getUniqueId()),app.patterns.summary(p.getUniqueId()),app.tg.info(p.getUniqueId()),
+            "Prior session: "+app.data.getString(id+".baseline","none"),
+            "Staff notes: "+app.data.getStringList(id+".notes"));
+    }
+    boolean command(CommandSender s,String sub,String[] a,boolean admin){
+        if(!Set.of("diagnose","connection","timeline","compare","falsepositive","report","compatibility","checks","totemresult").contains(sub))return false;
+        if(!admin && !app.allowed(s,"review") && !app.allowed(s,"progress") && !s.hasPermission("sentinel.moderate")){
+            s.sendMessage("Staff permission required.");return true;
+        }
+        if(sub.equals("compatibility")){
+            for(String name:List.of("GrimAC","TotemGuard","Geyser-Spigot","floodgate")){
+                var plugin=Bukkit.getPluginManager().getPlugin(name);
+                s.sendMessage(name+" • "+(plugin==null?"absent":plugin.getDescription().getVersion()+" enabled="+plugin.isEnabled()));
+            }
+            s.sendMessage(app.monitor.status());
+            s.sendMessage(app.quality.status()+" • F listener "+app.tg.connected+" (requires TotemGuard API enabled)");
+            return true;
+        }
+        if(sub.equals("checks")){
+            if(a.length==3 && admin){
+                String check=checks.stream().filter(n->n.equalsIgnoreCase(a[1])).findFirst().orElse(null);
+                if(check==null || !List.of("on","off").contains(a[2])){s.sendMessage("/sentinel checks <name> on|off");return true;}
+                Set<String> disabled=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                disabled.addAll(app.getConfig().getStringList("disabled-checks"));
+                if(a[2].equals("on"))disabled.remove(check);else disabled.add(check);
+                app.getConfig().set("disabled-checks",new ArrayList<>(disabled));app.saveConfig();
+                app.analysis.configure();
+            }
+            s.sendMessage("Checks: "+checks+" • disabled: "+app.getConfig().getStringList("disabled-checks"));
+            return true;
+        }
+        Player p=a.length>1?Bukkit.getPlayerExact(a[1]):null;
+        if(p==null){s.sendMessage("Specify an online player.");return true;}
+        UUID id=p.getUniqueId();
+        switch(sub){
+            case "connection" -> s.sendMessage(app.quality.describe(p));
+            case "timeline" -> {
+                var rows=new ArrayList<>(app.data.getStringList(id+".history"));
+                Collections.reverse(rows);
+                if(rows.isEmpty())s.sendMessage("No evidence recorded.");
+                rows.forEach(s::sendMessage);
+            }
+            case "compare" -> {
+                s.sendMessage("Now: "+app.analysis.summary(id));
+                s.sendMessage("Prior session: "+app.data.getString(id+".baseline","none"));
+            }
+            case "diagnose" -> {
+                diagnosis(p).forEach(s::sendMessage);
+                app.data.getStringList(id+".history").stream().limit(3).forEach(s::sendMessage);
+            }
+            default -> {
+                if(!admin && !s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator permission required.");return true;}
+                if(sub.equals("report")){
+                    var rows=new ArrayList<String>();
+                    rows.add("Sentinel • "+Instant.now()+" • "+p.getName()+" • "+id);
+                    rows.addAll(diagnosis(p));rows.addAll(app.data.getStringList(id+".history"));
+                    try{
+                        Path file=Files.createDirectories(app.getDataFolder().toPath().resolve("exports")).resolve(id+"-report-"+System.currentTimeMillis()+".txt");
+                        Files.write(file,rows,StandardOpenOption.CREATE_NEW);s.sendMessage("Saved exports/"+file.getFileName());
+                    }catch(IOException ex){s.sendMessage("Could not write report.");}
+                    return true;
+                }
+                String note;
+                if(sub.equals("totemresult")){
+                    if(a.length!=3 || !List.of("pass","fail","inconclusive").contains(a[2])){
+                        s.sendMessage("/sentinel totemresult <player> pass|fail|inconclusive");return true;
+                    }
+                    note=switch(a[2]){
+                        case "pass" -> "PASSED • no AutoTotem observed in this test. No punishment from F alone.";
+                        case "fail" -> "FAILED • review independent evidence before acting.";
+                        default -> "INCONCLUSIVE • retest when stable.";
+                    };
+                    app.data.set(id+".fResult",a[2]+" recorded by "+s.getName());
+                }else{
+                    app.data.set(id+".disputed",System.currentTimeMillis());
+                    String last=app.data.getStringList(id+".history").stream().findFirst().orElse("No evidence");
+                    note="Possible false positive • "+String.join(" ",Arrays.copyOfRange(a,2,a.length))+" • "+last;
+                }
+                var notes=new ArrayList<>(app.data.getStringList(id+".notes"));
+                notes.add(0,Instant.now()+" "+s.getName()+" "+note.substring(0,Math.min(500,note.length())));
+                app.data.set(id+".notes",new ArrayList<>(notes.subList(0,Math.min(10,notes.size()))));
+                app.dirty=true;
+                s.sendMessage("Recorded: "+note);
+                app.getLogger().info(s.getName()+" recorded "+sub+" for "+p.getName());
+            }
+        }
+        return true;
+    }
+}

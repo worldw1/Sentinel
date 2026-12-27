@@ -63,7 +63,8 @@ final class Totems implements Listener {
             String result=(pop.manual()?"Manual • ":"")+pop.hand()+" refill in "+dt+" ticks";
             boolean fast=Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]);
             String pattern=plugin.analysis.totem(p,dt,fast);
-            if(fast && plugin.analysis.healthy(p)) plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result,pattern);
+            if(fast && plugin.analysis.healthy(p) && plugin.enabled("AutoTotem")) plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result,pattern);
+            else if (!pattern.isEmpty()) plugin.notice(p,result+" | "+pattern,true);
             else if (pop.manual()) plugin.report(p,result+" • no flag");
             return true;
         });

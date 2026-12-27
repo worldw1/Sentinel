@@ -31,6 +31,11 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
+    final Quality quality=new Quality(this);
+    final Casebook cases=new Casebook(this);
+    final TotemBridge tg=new TotemBridge(this);
+    final Patterns patterns=new Patterns(this);
+    boolean enabled(String check){return !analysis.disabled.contains(check);}
     final Tools tools=new Tools(this);
     final Analysis analysis=new Analysis(this);
     private final Panel panel = new Panel(this);
@@ -54,6 +59,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
+        for(Listener listener:List.of(quality,tg,patterns))getServer().getPluginManager().registerEvents(listener,this);
+        tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
         daily();
@@ -63,6 +70,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(combat,this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
+            quality.tick(tick);
             tools.tick(tick);
             totems.tick(tick);
             combat.tick(tick);
@@ -89,6 +97,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             next.put(kind, target);
         }
         monitor.configure();
+        quality.configure();
         analysis.configure();
         discord.configure(getDataFolder().toPath(),getConfig());
         limit = ms;
@@ -104,7 +113,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { tools.close();save(); discord.close(); }
+    public void onDisable() { if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -158,7 +167,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Float yaw=directions.remove(id);
         if (crystals.remove(id)!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
-            if(player!=null && yaw!=null) analysis.crystal(player,h.nanos(),
+            if(player!=null && yaw!=null) analysis.crystal(player,e.getLocation(),h.nanos(),
                 limit,Math.abs(org.bukkit.Location.normalizeYaw(player.getLocation().getYaw()-yaw)));
         }
     }
@@ -210,6 +219,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if(lower.contains("crystal")||lower.contains("anchor"))buckets.add("crystal");
         if(lower.contains("totem")||lower.contains("refill in"))buckets.add("totem");
         if(review){
+            cases.review(p,detail);
             daily();
             buckets.add("reviews");
             for(String path:List.of(id+".requests","daily."+route))data.set(path,data.getInt(path)+1);
@@ -235,6 +245,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(cases.command(s,sub,args,admin))return true;
         if(tools.run(s,sub,args,admin))return true;
         if(sub.equals("grimflag")) {
             if(s==Bukkit.getConsoleSender()) grim.receive(args);
@@ -322,6 +333,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|crystal|anchor|aim|all|stop]");
                     s.sendMessage("GrimAC "+(Bukkit.getPluginManager().isPluginEnabled("GrimAC")?"installed":"absent")+" • /sentinel grim prepares routing");
                     s.sendMessage("Totems "+(totems.external()?"handled by TotemGuard":"active")+" • /sentinel check <player>");
+                    s.sendMessage("/sentinel diagnose • connection • timeline • compare • falsepositive • report • compatibility • checks • totemresult");
                     s.sendMessage("/sentinel top • watchlist • evidence • export • spectate • return • freeze • unfreeze • reset");
                     s.sendMessage("/sentinel gui • alerts • inspect <player> • logs <player>");
                     s.sendMessage("/sentinel target <check> <number>");

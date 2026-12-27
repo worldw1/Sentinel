@@ -67,7 +67,7 @@ final class Monitor implements Listener {
             queue.offer(new Signal(id,check,clock));
     }
     private boolean eligible(Player p,int now) {
-        return !plugin.tools.frozen(p) && p.getGameMode()==GameMode.SURVIVAL && !p.isDead() && !p.isOp()
+        return plugin.quality.reason(p).isEmpty() && p.getGameMode()==GameMode.SURVIVAL && !p.isDead() && !p.isOp()
             && !p.hasPermission("sentinel.exempt.flight") && !p.getAllowFlight() && !p.isFlying()
             && !p.isOnGround() && !p.isGliding() && !p.isRiptiding() && !p.isInsideVehicle()
             && !p.isInWater() && !p.isInLava() && !p.isClimbing()

@@ -6,6 +6,7 @@ final class Trend {
     record Point(int tick,int value,boolean match) {}
     final ArrayDeque<Point> points=new ArrayDeque<>();
     final Map<Integer,Integer> frequencies=new HashMap<>();
+    final Map<Integer,Integer> matches=new HashMap<>();
     int hits;
     int lastAlert;
     boolean sent;
@@ -14,17 +15,18 @@ final class Trend {
     }
     private void remove() {
         Point old=points.remove();
-        if(old.match()) hits--;
+        if(old.match()) {hits--;matches.compute(old.value(),(k,n)->n==1?null:n-1);}
         frequencies.compute(old.value(),(k,n)->n==1?null:n-1);
     }
     void add(int now,int span,int value,boolean match) {
         trim(now,span);
         if(points.size()>=2048) remove();
         points.add(new Point(now,value,match));
-        if(match) hits++;
+        if(match) {hits++;matches.merge(value,1,Integer::sum);}
         frequencies.merge(value,1,Integer::sum);
     }
     int total(){return points.size();}
+    int matching(int v){return matches.getOrDefault(v,0);}
     int count(int v){return frequencies.getOrDefault(v,0);}
     boolean frequent(int n,int minimum,int percent) {
         return total()>=minimum && n*100>=percent*total();
