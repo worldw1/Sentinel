@@ -1,8 +1,8 @@
 name: Sentinel
-version: 1.3.0
+version: 1.4.0
 api-version: '1.21.11'
 main: dev.sentinel.Sentinel
-softdepend: [GrimAC, TotemGuard]
+softdepend: [GrimAC, TotemGuard, floodgate, Geyser-Spigot]
 authors: [worldw1]
 website: https://github.com/worldw1/Sentinel
 description: Staff review of respawn anchor and end crystal timing

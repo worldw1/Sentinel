@@ -35,3 +35,10 @@ discord:
   attachments: false
   player-heads: false
   daily: false
+# Pauses Sentinel timing analysis, never changes Grim settings.
+quality:
+  jitter-ms: 55
+  slow-tick-ms: 85
+  grace-ticks: 40
+  skip-bedrock: true
+disabled-checks: []
