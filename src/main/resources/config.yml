@@ -24,3 +24,14 @@ flight:
   kick: false
   threshold: 50
   window-seconds: 15
+analysis:
+  window-seconds: 300
+  minimum: 20
+  percent: 80
+  cooldown-seconds: 60
+discord:
+  role-id: ''
+  cooldown-seconds: 30
+  attachments: false
+  player-heads: false
+  daily: false

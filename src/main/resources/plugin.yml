@@ -1,5 +1,5 @@
 name: Sentinel
-version: 1.2.0
+version: 1.3.0
 api-version: '1.21.11'
 main: dev.sentinel.Sentinel
 softdepend: [GrimAC, TotemGuard]
@@ -25,4 +25,9 @@ permissions:
     default: op
   sentinel.exempt.flight:
     description: Exempt from the Sentinel airborne movement rule
+    default: op
+  sentinel.moderate:
+    default: op
+    description: Freeze, spectate and manage the watchlist
+  sentinel.exempt.freeze:
     default: op
