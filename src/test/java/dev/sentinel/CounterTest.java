@@ -3,6 +3,14 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        var w = new WeaknessWindow();
+        assert !w.trigger(1) && !w.trigger(1) && !w.trigger(202) && w.trigger(402);
+        assert !w.trigger(403) && !w.trigger(1601) && !w.trigger(1602) && w.trigger(1603);
+        w.select(1,2,true); assert w.consume(1,2)==0 && w.consume(1,2)==-1;
+        w.select(2,3,true); assert w.consume(3,3)==1;
+        w.select(4,2,true); assert w.consume(6,2)==-1;
+        w.select(7,2,true); assert w.consume(7,1)==-1;
+        w.select(9,1,true); w.select(9,2,false); assert w.consume(9,2)==-1;
         UUID p = UUID.randomUUID(), other = UUID.randomUUID();
         Anchor a = new Anchor(p,100,false,false);
         assert a.interact(other,true,0)==null;
