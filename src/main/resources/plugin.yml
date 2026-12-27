@@ -1,7 +1,8 @@
 name: Sentinel
-version: 1.0.0
+version: 1.1.0
 api-version: '1.21.11'
 main: dev.sentinel.Sentinel
+softdepend: [GrimAC, TotemGuard]
 authors: [worldw1]
 website: https://github.com/worldw1/Sentinel
 description: Staff review of respawn anchor and end crystal timing
@@ -18,4 +19,7 @@ permissions:
   sentinel.progress:
     default: op
   sentinel.review:
+    default: op
+  sentinel.check:
+    description: Observe the next natural totem pop
     default: op

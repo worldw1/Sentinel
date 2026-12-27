@@ -4,6 +4,11 @@ targets:
   ANCHOR2TICK: 10
   ANCHOR1TICK: 1
   CRYSTAL: 1000
+  AUTOTOTEM: 5
+# Maximum ticks after a pop to count a fast refill.
+totem-ticks: 2
+# Reset a partial count after inactivity. Zero preserves cumulative totals.
+idle-minutes: 0
 # Server-observed elapsed milliseconds. Tune on a staging server.
 crystal-ms: 5.0
 # Add permission nodes from your role manager here. Operators inherit the defaults.
