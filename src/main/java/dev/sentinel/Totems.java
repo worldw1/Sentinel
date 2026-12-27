@@ -1,0 +1,65 @@
+package dev.sentinel;
+
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.EntityResurrectEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import java.util.*;
+
+final class Totems implements Listener {
+    private final Sentinel plugin;
+    private final Map<UUID,Integer> watching = new HashMap<>();
+    private final Map<UUID,Pop> pending = new HashMap<>();
+    private record Pop(int tick, EquipmentSlot hand, boolean manual) {}
+    Totems(Sentinel plugin) { this.plugin = plugin; }
+    boolean external() { return Bukkit.getPluginManager().isPluginEnabled("TotemGuard"); }
+    String watch(Player player) {
+        if (external()) return "TotemGuard active. Its checks own totem monitoring.";
+        if (player==null || player.getGameMode()!=GameMode.SURVIVAL) return "Choose an online survival player.";
+        if (pending.containsKey(player.getUniqueId())) return "A pop is already being measured.";
+        watching.put(player.getUniqueId(),Bukkit.getCurrentTick());
+        return "Watching "+player.getName()+" for a natural pop for 60 seconds. No forced damage.";
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void pop(EntityResurrectEvent event) {
+        if (!(event.getEntity() instanceof Player p) || external() || p.getGameMode()!=GameMode.SURVIVAL) return;
+        EquipmentSlot slot = event.getHand();
+        if (slot==null || p.getInventory().getItem(slot).getType()!=Material.TOTEM_OF_UNDYING) return;
+        UUID id = p.getUniqueId();
+        boolean manual = watching.remove(id)!=null;
+        Pop previous = pending.put(id,new Pop(Bukkit.getCurrentTick(),slot,manual));
+        if (previous!=null && previous.manual()) plugin.report(p,"Manual check interrupted by another pop");
+    }
+    @EventHandler public void leave(PlayerQuitEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        watching.remove(id);
+        pending.remove(id);
+    }
+    void tick(int tick) {
+        watching.entrySet().removeIf(e -> {
+            if (tick-e.getValue()<1200) return false;
+            Player p=Bukkit.getPlayer(e.getKey());
+            if (p!=null) plugin.report(p,"Manual check expired • no pop");
+            return true;
+        });
+        pending.entrySet().removeIf(e -> {
+            Player p=Bukkit.getPlayer(e.getKey());
+            if (p==null || p.isDead() || p.getGameMode()!=GameMode.SURVIVAL || external()) return true;
+            Pop pop=e.getValue();
+            int dt=tick-pop.tick();
+            if (dt<1) return false;
+            if (p.getInventory().getItem(pop.hand()).getType()!=Material.TOTEM_OF_UNDYING) {
+                if (dt<40) return false;
+                if (pop.manual()) plugin.report(p,"Manual check • no same-hand refill within 40 ticks");
+                return true;
+            }
+            String result=(pop.manual()?"Manual • ":"")+pop.hand()+" refill in "+dt+" ticks";
+            if (Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]))
+                plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result);
+            else if (pop.manual()) plugin.report(p,result+" • no flag");
+            return true;
+        });
+    }
+}

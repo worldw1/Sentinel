@@ -3,7 +3,7 @@ package dev.sentinel;
 import java.util.UUID;
 
 final class Counter {
-    enum Kind { ANCHOR1TICK, ANCHOR2TICK, ANCHOR3TICK, CRYSTAL }
+    enum Kind { ANCHOR1TICK, ANCHOR2TICK, ANCHOR3TICK, CRYSTAL, AUTOTOTEM }
 
     record Anchor(UUID owner, int placed, boolean charging, boolean armed) {
         Anchor interact(UUID actor, boolean glowstone, int charges) {
