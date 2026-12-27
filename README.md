@@ -1,14 +1,48 @@
-# Sentinel 1.1.0 · Paper 1.21.11
+# Sentinel 1.2.0 · Paper 1.21.11
 
-[Download Sentinel 1.1.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.1.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.1.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
+[Download Sentinel 1.2.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.2.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.2.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
 
-A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. Sentinel requests review and never issues bans or kicks.
+A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
 
-## Install or upgrade from 1.0.0
+## Install or upgrade from standalone 1.0 or 1.1
 
-1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.0.0 plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.1.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
+2. Put only Sentinel-1.2.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
+
+## Manual observations
+
+Give trusted staff `sentinel.check`. Run one of these commands with an online player. Observations last 300 server ticks (about 15 seconds at 20 TPS). The report goes to eligible staff chat, the server console and recent evidence. These checks do not change gameplay or add violations.
+
+| Command | Measures |
+| --- | --- |
+| `/sentinel check Alex movement` | Airborne ticks, longest airborne streak, vertical extremes per tick and total horizontal path |
+| `/sentinel check Alex combat` | Main-hand swings, successful player hits and any recent contact or post-hit movement sample |
+| `/sentinel check Alex inventory` | Inventory click events and hotbar changes, without recording item contents |
+| `/sentinel check Alex packets` | Number of Grim flags and the four most frequent check names. This is not a raw packet capture. |
+| `/sentinel check Alex all` | All four reports together. Start a natural totem observation separately. |
+| `/sentinel check Alex stop` | Cancel the active sample and pending manual totem observation |
+| `/sentinel status` | Grim event bridge, current policy, server TPS and Discord configuration |
+| `/sentinel flight Alex` | Current count of qualifying airborne movement ticks |
+
+## Airborne movement review
+
+Install GrimAC Bukkit 2.3.74 and restart. The event listener registers automatically and is independent of the optional console routing below. Confirm **Grim events ON** with `/sentinel status`. Without the bridge, this rule cannot kick. The plugin uses Grim’s legacy Bukkit FlagEvent bridge, so recheck compatibility after Grim updates.
+
+The default trigger is 50 distinct server ticks with a Grim Simulation flag during a rolling 300-tick window. Multiple flags in a tick count once. Only survival players continuously observed airborne are eligible. Raw movement packets, manual checks, console reports, reach, knockback and timer alerts never increment this counter. Simulation flags can have other causes, so the count is evidence for review, not proof of flight.
+
+Landing or entering an exempt state clears progress. Operators, players with `sentinel.exempt.flight`, flight privileges, gliding, riptide, climbing, water, lava, vehicles, levitation and slow falling are excluded. Ping above 180 ms or TPS below 18.5 also clears progress. Joining, respawning, teleporting and velocity events reset the count and give 60 ticks of grace. Grim setbacks may reset the count. Progress is session-only.
+
+In plugins/Sentinel/config.yml the defaults are
+
+```yaml
+flight:
+  kick: false
+  threshold: 50
+  window-seconds: 15
+```
+
+Test on staging with an unprivileged survival account. Compare normal jumps, knockback, elytra and lag against the evidence logs. If appropriate, change only `kick` to `true`, run `/sentinel reload` and verify the policy with `/sentinel status`. A threshold crossing requests review and a disconnect. Restore false and reload to turn kicks off. Reload clears progress. Threshold must be at least 10 and no more than 20 times the window in seconds (3–120). No live-server validation has been performed.
 
 ## Set up GrimAC with Sentinel
 
