@@ -53,6 +53,19 @@ public class CounterTest {
         assert window.size(300,300)==49;
         assert window.size(349,300)==0;
         assert !window.record(350,300,50);
+        Trend t=new Trend();
+        for(int i=0;i<19;i++) t.add(i,100,i<16?3:6,i<16);
+        assert !t.frequent(t.hits,20,80);
+        t.add(19,100,7,false);
+        assert t.frequent(t.count(3),20,80);
+        assert !t.frequent(t.hits,20,81);
+        assert t.due(19,20) && !t.due(38,20) && t.due(39,20);
+        t.trim(100,100);
+        assert t.count(3)==15 && t.hits==15 && t.total()==19;
+        t.trim(120,100);
+        assert t.total()==0 && t.hits==0 && t.frequencies.isEmpty();
+        for(int i=0;i<3000;i++)t.add(i,6000,i,true);
+        assert t.total()==2048 && t.hits==2048 && t.count(0)==0 && t.count(2999)==1;
         System.out.println("Sentinel timing and review counter tests passed");
     }
 }
