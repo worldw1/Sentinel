@@ -1,0 +1,15 @@
+# Independent totals per UUID. No bans or kicks.
+targets:
+  ANCHOR3TICK: 50
+  ANCHOR2TICK: 10
+  ANCHOR1TICK: 1
+  CRYSTAL: 1000
+# Server-observed elapsed milliseconds. Tune on a staging server.
+crystal-ms: 5.0
+# Add permission nodes from your role manager here. Operators inherit the defaults.
+roles:
+  progress: [sentinel.progress]
+  review: [sentinel.review]
+  admin: [sentinel.admin]
+# Put the secret in SENTINEL_WEBHOOK or plugins/Sentinel/webhook.txt.
+discord-reviews: true
