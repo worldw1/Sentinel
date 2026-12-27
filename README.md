@@ -1,16 +1,62 @@
-# Sentinel 1.3.0 · Paper 1.21.11
+# Sentinel 1.4.0 · Paper 1.21.11
 
-[Download Sentinel 1.3.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.3.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.3.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
+[Download Sentinel 1.4.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
 
 A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
 
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.3.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.4.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
-## What changed in 1.3.0
+## Open the source in IntelliJ IDEA
+
+1. Download the [IntelliJ project ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.4.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.4.0** folder containing settings.gradle and build.gradle.
+2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.4.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+
+## 1.4.0 · Accuracy and staff review
+
+New checks only request human review. A high rating is a triage aid, never proof. Review windows and timing proxies can misclassify skilled players, lag and ordinary game mechanics. Test combat, Bedrock identity, routing and webhook behavior on a staging server before enabling enforcement.
+
+### TotemGuard AutoTotemF at 10,000 violations
+
+With TotemGuard 2.1.4 installed, leave its API enabled and check `/sentinel compatibility`. Sentinel reads the AutoTotemF counter after non-cancelled TotemGuard flag events. The first observed crossing of 10,000 VL in a session triggers **POSSIBLE FALSE POSITIVE — experimental — no punishment from F alone**. The count belongs to TotemGuard. A reconnect or a reset below the threshold can rearm the warning. This is not a claim about a measured false-positive rate or a proven Grim conflict.
+
+- Keep AutoTotemF non-punitive in TotemGuard. Sentinel does not change TotemGuard's own permissions, alerts or punishments.
+- Inspect evidence first. TotemGuard's own `/totemguard check Alex` can temporarily alter inventory and force damage. Run only in a controlled setting. Sentinel never triggers that command.
+- After reading the actual result, a moderator records `/sentinel totemresult Alex pass`, `fail` or `inconclusive`. There is no automatic pass event in this integration. A pass means no AutoTotem was observed during that test. It does not certify future behavior. F-only reports do not contribute to the multi-group priority score.
+- Without TotemGuard, Sentinel's passive and manual natural-pop checks remain available. With it installed, the Sentinel refill detectors defer to TotemGuard.
+
+### Commands
+
+| Command | Result |
+| --- | --- |
+| `/sentinel compatibility` | Plugin versions, Grim listener, Bedrock identity APIs and TotemGuard listener status |
+| `/sentinel connection Alex` | Ping, maximum adjacent ping change, last tick duration, TPS and pause reason |
+| `/sentinel diagnose Alex` | Recent evidence, sample ratios, previous-session snapshot and staff notes |
+| `/sentinel timeline Alex` | Up to 27 recorded entries, oldest first |
+| `/sentinel compare Alex` | Current rolling metrics alongside the previous session's last available snapshot |
+| `/sentinel falsepositive Alex optional reason` | Annotate the latest evidence and mark priority inconclusive for five minutes |
+| `/sentinel report Alex` | Save the diagnosis and timeline in plugins/Sentinel/exports |
+| `/sentinel checks` | List check names and disabled settings |
+| `/sentinel checks CrystalE off` | Toggle a Sentinel check with off or on. This clears rolling pattern samples, not persisted counters or external checks. |
+
+The target must be online for these player commands. Read access requires a staff role. Notes, reports and manual results require moderator or admin access. Check changes require admin access. The last ten staff notes are retained per player. Avoid including sensitive information.
+
+Priority considers distinct review groups within five minutes (Grim, totem, anchor, crystal and items). Two or more groups raise review priority, but signals can be correlated. Poor current connection quality or a recent staff dispute makes the result inconclusive. The previous-session snapshot is descriptive and cannot independently increase priority.
+
+### Detection boundaries
+
+- **CrystalD/E** examine repeated break-cycle lengths and rapid changes of placement block. **AnchorD/E** examine completion cadence and repeated hotbar-change counts between completions. Each matched action produces at most one combined Sentinel message.
+- **AutoTotemC/D** look for repeated totem source slots near rapid refills and repeated refill timings across damage sessions separated by more than 200 ticks. They defer to TotemGuard when installed.
+- **AutoMend** examines repeated XP use with damaged Mending armor, taking precedence over AutoXP. **AutoPearl** measures repeated pearl timing after damage. **AutoGap** measures repeated golden apple consumption intervals. **MacroA** looks for repeating five-action sequences spanning at least three types of anchor, crystal, pearl and apple actions. These are behavior indicators, not client identification.
+- Grim owns reach, knockback, movement prediction, packet validation and aim verdicts. The existing InventoryMove check pauses with Grim. The optional flight policy uses only Grim events. Keep it off if another plugin enforces movement. Never duplicate Grim's own alert, proxy or webhook routes.
+- Sentinel pauses timing analysis during high ping, low TPS, unstable ping, slow server ticks, join/teleport grace and bursts of seven main-hand interactions or slot changes in a tick. The default grace is 40 ticks, jitter limit 55 ms over ten one-second samples and slow-tick limit 85 ms. Teleports cover corrections exposed as Paper teleport events. Action bursts are a proxy for packet batching, not raw packet inspection.
+- Bedrock timing is skipped when identified through a local Floodgate or Geyser-Spigot identity API. A proxy-only install without an accessible identity API cannot guarantee identification. Check compatibility before rollout. Quality settings do not silence Grim or TotemGuard's own reports.
+
+## Combat analysis and staff features
 
 Sentinel now compares actions with the player's recent samples. Use the results to decide what to inspect. A regular rhythm alone can come from normal mechanics, input habits, network batching or server tick timing.
 
@@ -149,6 +195,6 @@ Use a private test server. Grant one non-op review access and another progress a
 
 ## Build
 
-With JDK 21 and Gradle 9.2.1 installed, run `gradle clean build`. The verifyCounters task checks timing boundaries, player matching and repeated review cycles. Find the server JAR in build/libs.
+With JDK 21 and Gradle 9.2.1 installed, run `sh gradlew clean build`. The verifyCounters task checks timing boundaries, player matching and repeated review cycles. Find the server JAR in build/libs.
 
 Copyright © 2026 worldw1. All rights reserved. See [LICENSE](LICENSE).
