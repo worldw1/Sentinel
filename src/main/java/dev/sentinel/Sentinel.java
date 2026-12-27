@@ -25,16 +25,19 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Map<UUID, Crystal> crystals = new HashMap<>();
     private final Map<UUID, Hit> hits = new HashMap<>();
     private final Map<Kind,Integer> targets = new EnumMap<>(Kind.class);
-    private final YamlConfiguration data = new YamlConfiguration();
+    final YamlConfiguration data = new YamlConfiguration();
     private final Discord discord = new Discord(getLogger());
     private final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
-    private final Monitor monitor=new Monitor(this);
-    private final Panel panel = new Panel();
+    final Monitor monitor=new Monitor(this);
+    final Tools tools=new Tools(this);
+    final Analysis analysis=new Analysis(this);
+    private final Panel panel = new Panel(this);
+    private final Map<UUID,Float> directions=new HashMap<>();
     private final Set<UUID> muted = new HashSet<>();
     private File file;
-    private boolean dirty;
+    boolean dirty;
     private double limit;
 
     public void onEnable() {
@@ -51,21 +54,27 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
+        getServer().getPluginManager().registerEvents(tools,this);
+        getServer().getPluginManager().registerEvents(analysis,this);
+        daily();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(totems,this);
         getServer().getPluginManager().registerEvents(panel,this);
         getServer().getPluginManager().registerEvents(combat,this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
+            tools.tick(tick);
             totems.tick(tick);
             combat.tick(tick);
             monitor.tick(tick);
-            anchors.values().removeIf(a -> tick - a.placed() > 2);
+            anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             long now = System.nanoTime();
-            crystals.values().removeIf(c -> now - c.start() > 2_000_000_000L);
+            crystals.values().removeIf(c -> now - c.start() > 10_000_000_000L);
+            directions.keySet().retainAll(crystals.keySet());
+            daily();
             save();
         }, 100, 100);
     }
@@ -80,12 +89,13 @@ public final class Sentinel extends JavaPlugin implements Listener {
             next.put(kind, target);
         }
         monitor.configure();
-        discord.configure(getDataFolder().toPath(), getConfig().getBoolean("discord-reviews"));
+        analysis.configure();
+        discord.configure(getDataFolder().toPath(),getConfig());
         limit = ms;
         targets.putAll(next);
     }
 
-    private void save() {
+    void save() {
         if (!dirty) return;
         try {
             Path temp = file.toPath().resolveSibling("counts.tmp");
@@ -94,7 +104,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { save(); discord.close(); }
+    public void onDisable() { tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -120,13 +130,15 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Anchor a = anchors.remove(Pos.of(state.getBlock()));
         if (a==null) return;
         Kind kind = a.explosion(Bukkit.getCurrentTick());
-        if (kind!=null) flag(a.owner(), kind, "macro review");
+        analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind);
     }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void crystal(EntityPlaceEvent e) {
-        if (e.getEntity() instanceof EnderCrystal && e.getPlayer()!=null)
+        if (e.getEntity() instanceof EnderCrystal && e.getPlayer()!=null) {
+            directions.put(e.getEntity().getUniqueId(),e.getPlayer().getLocation().getYaw());
             crystals.put(e.getEntity().getUniqueId(), new Crystal(e.getPlayer().getUniqueId(), System.nanoTime()));
+        }
     }
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void attack(EntityDamageByEntityEvent e) {
@@ -135,7 +147,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         UUID id = e.getEntity().getUniqueId();
         Crystal c = crystals.get(id);
         long now = System.nanoTime();
-        if (c!=null && c.fast(p.getUniqueId(), now, limit))
+        if (c!=null && c.fast(p.getUniqueId(), now, 10000))
             hits.put(id, new Hit(p.getUniqueId(), Bukkit.getCurrentTick(), now-c.start()));
     }
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
@@ -143,17 +155,31 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if (!(e.getEntity() instanceof EnderCrystal)) return;
         UUID id = e.getEntity().getUniqueId();
         Hit h = hits.remove(id);
-        if (crystals.remove(id)!=null && h!=null && h.tick()==Bukkit.getCurrentTick())
-            flag(h.owner(), Kind.CRYSTAL, String.format(Locale.ROOT,"%.4f ms", h.nanos()/1e6));
+        Float yaw=directions.remove(id);
+        if (crystals.remove(id)!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
+            Player player=Bukkit.getPlayer(h.owner());
+            if(player!=null && yaw!=null) analysis.crystal(player,h.nanos(),
+                limit,Math.abs(org.bukkit.Location.normalizeYaw(player.getLocation().getYaw()-yaw)));
+        }
     }
 
-    private boolean allowed(CommandSender s, String role) {
+    private void daily(){
+        String date=java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+        String old=data.getString("daily.date","");
+        if(date.equals(old))return;
+        if(!old.isEmpty() && getConfig().getBoolean("discord.daily"))
+            discord.send("UTC "+old+" | combat reviews "+data.getInt("daily.combat")+" | movement reviews "+
+                data.getInt("daily.movement")+" | kick requests "+data.getInt("daily.punishment"));
+        data.set("daily",null);data.set("daily.date",date);dirty=true;
+    }
+
+    boolean allowed(CommandSender s, String role) {
         return s.isOp() || getConfig().getStringList("roles."+role).stream().anyMatch(s::hasPermission);
     }
     private int count(String key) {
         return Review.current(data.getInt(key),data.getLong(key+"-last"),System.currentTimeMillis(),getConfig().getInt("idle-minutes"));
     }
-    void flag(UUID id, Kind kind, String details) {
+    void flag(UUID id, Kind kind, String details,String pattern) {
         Player p = Bukkit.getPlayer(id);
         if (p==null) return;
         int target = targets.get(kind);
@@ -163,42 +189,60 @@ public final class Sentinel extends JavaPlugin implements Listener {
         data.set(key, step.review()?0:step.count());
         data.set(id+".name", p.getName());
         dirty = true;
-        if (step.review()) data.set(id+".reviews."+kind, data.getLong(id+".reviews."+kind)+1);
-        notice(p,kind+" | "+step.count()+"/"+target+" | "+details,step.review());
+        boolean promote=step.review() && analysis.promote(id,kind);
+        if(step.review() && !promote) details+=" • low sample or ratio";
+        if (promote) data.set(id+".reviews."+kind, data.getLong(id+".reviews."+kind)+1);
+        notice(p,kind+" | "+step.count()+"/"+target+" | "+details+(pattern.isEmpty()?"":" | "+pattern),promote || !pattern.isEmpty());
     }
     void report(Player player,String message) { notice(player,message,false); }
     void notice(Player p,String detail,boolean review) {
         String id=p.getUniqueId().toString();
         String line=p.getName()+" | "+detail+" | "+p.getPing()+" ms ping | "+String.format(Locale.ROOT,"%.1f TPS",Bukkit.getTPS()[0]);
+        String lower=detail.toLowerCase(Locale.ROOT);
+        String route=lower.contains("kick requested")?"punishment":
+            (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
+             (lower.startsWith("grim") && !lower.matches(".*(reach|hitbox|aim|interact|combat).*")))?"movement":"combat";
+        if(data.contains("watchlist."+id))line="[WATCH] "+line;
         if(review) line="STAFF REVIEW • "+line;
         String row=java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)+" "+line;
         data.set(id+".name",p.getName());
-        for(String path:List.of(id+".history","recent")) {
+        Set<String> buckets=new LinkedHashSet<>(List.of(id+".history","recent",route.equals("punishment")?"movement":route));
+        if(lower.contains("crystal")||lower.contains("anchor"))buckets.add("crystal");
+        if(lower.contains("totem")||lower.contains("refill in"))buckets.add("totem");
+        if(review){
+            daily();
+            buckets.add("reviews");
+            for(String path:List.of(id+".requests","daily."+route))data.set(path,data.getInt(path)+1);
+        }
+        for(String path:buckets) {
             var list=new ArrayList<>(data.getStringList(path));
             list.add(0,row);
             data.set(path,new ArrayList<>(list.subList(0,Math.min(27,list.size()))));
         }
         dirty=true;
         for(Player staff:Bukkit.getOnlinePlayers()) {
-            boolean manual=detail.startsWith("Manual");
+            boolean manual=detail.contains("Manual");
             if(!muted.contains(staff.getUniqueId()) && (allowed(staff,"progress") || (review && allowed(staff,"review"))
                     || (manual && (staff.hasPermission("sentinel.check") || allowed(staff,"admin")))))
-                staff.sendMessage("§bSentinel §8» "+(review?"§c":"§f")+line);
+                staff.sendMessage(net.kyori.adventure.text.Component.text("Sentinel » "+line,review?
+                    net.kyori.adventure.text.format.NamedTextColor.RED:net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/sentinel inspect "+p.getName())));
         }
-        if(review || detail.startsWith("Manual")) getLogger().info(line);
-        if(review) discord.send(line);
+        if(review || detail.contains("Manual")) getLogger().info(line);
+        if(review)discord.send(route,p.getUniqueId(),line,data.getStringList(id+".history"),id+"/"+route+"/"+detail.split(" [|•] ")[0]);
     }
 
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(tools.run(s,sub,args,admin))return true;
         if(sub.equals("grimflag")) {
             if(s==Bukkit.getConsoleSender()) grim.receive(args);
             return true;
         }
         if(sub.equals("check") && (admin || s.hasPermission("sentinel.check"))) {
             if (args.length<2 || args.length>3) {
-                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|all|stop]");
+                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|crystal|anchor|aim|all|stop]");
                 return true;
             }
             Player target=Bukkit.getPlayerExact(args[1]);
@@ -226,7 +270,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return true;
         }
         if(sub.equals("gui") && s instanceof Player staff) {
-            panel.open(staff,data.getStringList("recent")); return true;
+            panel.open(staff); return true;
         }
         if(sub.equals("grim") && admin) {
             s.sendMessage(grim.prepare()); return true;
@@ -237,6 +281,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                 .filter(k -> args[1].equalsIgnoreCase(data.getString(k+".name"))).findFirst().orElse(null);
             if (id==null) { s.sendMessage("No stored player with that name."); return true; }
             s.sendMessage("§bSentinel • "+args[1]+combat.context(p));
+            s.sendMessage(analysis.summary(UUID.fromString(id)));
             if (!sub.equals("stats")) data.getStringList(id+".history").stream().limit(8).forEach(s::sendMessage);
             if (sub.equals("logs")) return true;
             for (Kind k:Kind.values()) s.sendMessage(k+" "+count(id+"."+k)+"/"+targets.get(k)
@@ -274,9 +319,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     for (String role : List.of("progress","review","admin"))
                         s.sendMessage(role+" "+getConfig().getStringList("roles."+role));
                     s.sendMessage(monitor.status());
-                    s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|all|stop]");
+                    s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|crystal|anchor|aim|all|stop]");
                     s.sendMessage("GrimAC "+(Bukkit.getPluginManager().isPluginEnabled("GrimAC")?"installed":"absent")+" • /sentinel grim prepares routing");
                     s.sendMessage("Totems "+(totems.external()?"handled by TotemGuard":"active")+" • /sentinel check <player>");
+                    s.sendMessage("/sentinel top • watchlist • evidence • export • spectate • return • freeze • unfreeze • reset");
                     s.sendMessage("/sentinel gui • alerts • inspect <player> • logs <player>");
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");

@@ -56,12 +56,14 @@ final class Totems implements Listener {
             if (dt<1) return false;
             if (p.getInventory().getItem(pop.hand()).getType()!=Material.TOTEM_OF_UNDYING) {
                 if (dt<40) return false;
+                plugin.analysis.totem(p,dt,false);
                 if (pop.manual()) plugin.report(p,"Manual check • no same-hand refill within 40 ticks");
                 return true;
             }
             String result=(pop.manual()?"Manual • ":"")+pop.hand()+" refill in "+dt+" ticks";
-            if (Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]))
-                plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result);
+            boolean fast=Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]);
+            String pattern=plugin.analysis.totem(p,dt,fast);
+            if(fast && plugin.analysis.healthy(p)) plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result,pattern);
             else if (pop.manual()) plugin.report(p,result+" • no flag");
             return true;
         });

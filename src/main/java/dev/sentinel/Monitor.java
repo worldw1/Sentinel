@@ -27,7 +27,8 @@ final class Monitor implements Listener {
         final int start;
         int swings,hits,clicks,swaps,air,streak,longest,flags;
         final Map<String,Integer> breakdown=new TreeMap<>();
-        double rise,fall,travel;
+        double rise,fall,travel,anchorTotal,crystalTotal,rotation;
+        int anchors,crystals,turns,repeat,lastTurn=-1;
         Location last;
         Watch(String mode,int start) {this.mode=mode;this.start=start;}
     }
@@ -66,7 +67,7 @@ final class Monitor implements Listener {
             queue.offer(new Signal(id,check,clock));
     }
     private boolean eligible(Player p,int now) {
-        return p.getGameMode()==GameMode.SURVIVAL && !p.isDead() && !p.isOp()
+        return !plugin.tools.frozen(p) && p.getGameMode()==GameMode.SURVIVAL && !p.isDead() && !p.isOp()
             && !p.hasPermission("sentinel.exempt.flight") && !p.getAllowFlight() && !p.isFlying()
             && !p.isOnGround() && !p.isGliding() && !p.isRiptiding() && !p.isInsideVehicle()
             && !p.isInWater() && !p.isInLava() && !p.isClimbing()
@@ -107,16 +108,30 @@ final class Monitor implements Listener {
             if(window.record(now,span,target)) {
                 reset(p);
                 boolean enforce=kick && Bukkit.getPluginManager().isPluginEnabled("GrimAC");
-                plugin.notice(p,"Airborne Simulation | "+target+" flagged ticks in "+span/20+"s | "+
+                if(!enforce) plugin.getLogger().info("Airborne threshold observed for "+p.getName()+"; staff alerts owned by Grim routing.");
+                if(enforce) plugin.notice(p,"Airborne Simulation | "+target+" flagged ticks in "+span/20+"s | "+
                     (enforce?"kick requested":"review only"),true);
                 if(enforce && p.isOnline())
                     p.kick(net.kyori.adventure.text.Component.text("Repeated airborne movement violations. Please reconnect or contact staff."));
             }
         }
     }
+    void clear(UUID id){windows.remove(id);}
+    void action(Player p,String name,double value){
+        Watch w=watches.get(p.getUniqueId());
+        if(w==null)return;
+        if(name.equals("anchor")){w.anchors++;w.anchorTotal+=value;}
+        else {w.crystals++;w.crystalTotal+=value;}
+    }
     private void sample(Player p,Watch w) {
         Location current=p.getLocation();
         if(w.last!=null && w.last.getWorld()==current.getWorld()) {
+            int turn=Math.round(10*Math.abs(Location.normalizeYaw(current.getYaw()-w.last.getYaw())));
+            if(turn>0){
+                w.turns++; w.rotation+=turn/10.0;
+                if(w.lastTurn==turn)w.repeat++;
+                w.lastTurn=turn;
+            }
             double dy=current.getY()-w.last.getY();
             w.rise=Math.max(w.rise,dy); w.fall=Math.min(w.fall,dy);
             w.travel+=Math.hypot(current.getX()-w.last.getX(),current.getZ()-w.last.getZ());
@@ -133,6 +148,12 @@ final class Monitor implements Listener {
             message+=" | swings "+w.swings+", hits "+w.hits+plugin.combat.context(p);
         if(w.mode.equals("all") || w.mode.equals("inventory"))
             message+=" | inventory clicks "+w.clicks+", slot changes "+w.swaps;
+        if(w.mode.equals("all") || w.mode.equals("crystal"))
+            message+=" | crystals "+w.crystals+(w.crystals==0?"":String.format(Locale.ROOT," mean %.2f ms",w.crystalTotal/w.crystals));
+        if(w.mode.equals("all") || w.mode.equals("anchor"))
+            message+=" | anchors "+w.anchors+(w.anchors==0?"":String.format(Locale.ROOT," mean %.2f ticks",w.anchorTotal/w.anchors));
+        if(w.mode.equals("all") || w.mode.equals("aim"))
+            message+=String.format(Locale.ROOT," | turns %d mean %.1f° repeated %d",w.turns,w.rotation/Math.max(1,w.turns),w.repeat);
         message+=" | Grim flags "+(connected?Integer.toString(w.flags):"unavailable");
         if (!w.breakdown.isEmpty()) {
             String top=w.breakdown.entrySet().stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed())
@@ -148,7 +169,7 @@ final class Monitor implements Listener {
             observed.remove(id);
             return watches.remove(id)==null?"No active sample.":"Sample stopped.";
         }
-        if(!List.of("movement","combat","inventory","packets","all").contains(mode)) return "Choose movement, combat, inventory, packets, all or stop.";
+        if(!List.of("movement","combat","inventory","packets","crystal","anchor","aim","all").contains(mode)) return "Choose movement, combat, inventory, packets, crystal, anchor, aim, all or stop.";
         if(watches.putIfAbsent(id,new Watch(mode,Bukkit.getCurrentTick()))!=null) return "Already sampling this player.";
         observed.add(id);
         return "Sampling "+p.getName()+" • "+mode+" for 300 ticks. See staff chat or console.";
