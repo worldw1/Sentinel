@@ -66,6 +66,29 @@ public class CounterTest {
         assert t.total()==0 && t.hits==0 && t.frequencies.isEmpty();
         for(int i=0;i<3000;i++)t.add(i,6000,i,true);
         assert t.total()==2048 && t.hits==2048 && t.count(0)==0 && t.count(2999)==1;
+        assert !Accuracy.warnF(0,9999);
+        assert Accuracy.warnF(9999,10000);
+        assert Accuracy.warnF(0,10200);
+        assert !Accuracy.warnF(10000,10001);
+        var net=new Accuracy.Network();
+        net.sample(40);net.sample(120);
+        assert net.jitter()==80;
+        for(int i=0;i<10;i++)net.sample(42);
+        assert net.jitter()==0;
+        assert Accuracy.priority(2,true).equals("INCONCLUSIVE");
+        assert Accuracy.priority(1,false).equals("REVIEW");
+        assert Accuracy.priority(2,false).startsWith("HIGH");
+        var sequence=new Accuracy.Sequence();
+        for(int i=0;i<4;i++)assert sequence.record(i,"a")==null;
+        assert sequence.record(4,"b")==null;
+        assert sequence.record(5,"c")!=null;
+        assert sequence.record(99,"a")==null;
+        Trend mixed=new Trend();
+        for(int i=0;i<20;i++)mixed.add(i,100,4,i<15);
+        assert mixed.count(4)==20 && mixed.matching(4)==15;
+        assert !mixed.frequent(mixed.matching(4),20,80);
+        mixed.trim(119,100);
+        assert mixed.matching(4)==0 && mixed.total()==0;
         System.out.println("Sentinel timing and review counter tests passed");
     }
 }
