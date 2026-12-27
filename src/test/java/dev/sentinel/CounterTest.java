@@ -30,6 +30,19 @@ public class CounterTest {
             }
             assert n==0;
         }
+        assert Review.fast(2,2,180,18.5);
+        assert !Review.fast(3,2,80,20);
+        assert !Review.fast(1,2,181,20);
+        assert !Review.fast(1,2,20,18);
+        assert !Review.fast(0,2,20,20);
+        assert Review.current(7,1000,61000,1)==0;
+        assert Review.current(7,1000,61000,0)==7;
+        var actions=java.util.List.of("1:1 [log]","5:5 [alert]","20:20 [webhook]","20:20 [proxy]");
+        assert Review.routes(actions).equals(java.util.List.of("1:1 [log]","5:5 sentinel grimflag %player% %vl% %check_name%"));
+        for (String invalid:java.util.List.of("1:1 kick player","1:1 [alert]","1:1 sentinel grimflag")) {
+            try { Review.routes(java.util.List.of("2:2 [alert]",invalid)); throw new AssertionError(); }
+            catch (IllegalArgumentException expected) {}
+        }
         System.out.println("Sentinel timing and review counter tests passed");
     }
 }
