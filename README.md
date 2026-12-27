@@ -1,14 +1,50 @@
-# Sentinel 1.2.0 · Paper 1.21.11
+# Sentinel 1.3.0 · Paper 1.21.11
 
-[Download Sentinel 1.2.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.2.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.2.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
+[Download Sentinel 1.3.0](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.3.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/raw/main/Sentinel-1.3.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
 
 A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
 
-## Install or upgrade from standalone 1.0 or 1.1
+## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.2.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.3.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
+
+## What changed in 1.3.0
+
+Sentinel now compares actions with the player's recent samples. Use the results to decide what to inspect. A regular rhythm alone can come from normal mechanics, input habits, network batching or server tick timing.
+
+**Grim compatibility.** Grim owns movement prediction, reach, hitboxes, knockback, packet validation and aim verdicts. Sentinel's aim sample is descriptive only. InventoryMove automatically pauses when GrimAC is enabled. TotemGuard takes precedence for totem checks. A single fast action that also matches a pattern generates one combined message. In review mode, the flight threshold is logged locally and Grim owns the staff alert. Keep flight kicks off when Grim or another plugin already enforces movement. Check third-party rules and proxy routes separately.
+
+### Dashboard and moderation
+
+Run `/sentinel gui` with staff access. The nine tabs cover visible online players, recent reviews, combat, anchors and crystals, totems, movement, history, settings and performance. Click a name to inspect, the spyglass to refresh or the comparator item in Settings to open setup. Chat alerts link to player inspection.
+
+| Command | Purpose |
+| --- | --- |
+| `/sentinel check Alex crystal` | Count matched crystal breaks and average placement-to-hit milliseconds over 300 ticks |
+| `/sentinel check Alex anchor` | Count completed anchors and average inclusive ticks |
+| `/sentinel check Alex aim` | Measure mean absolute yaw changes and repeated changes rounded to 0.1° |
+| `/sentinel top` | Ten highest review request totals since upgrading, including forwarded Grim notices |
+| `/sentinel evidence Alex` | Recent ratios and eight recorded entries |
+| `/sentinel export Alex` | Save up to 27 entries plus recent ratios under plugins/Sentinel/exports on the server |
+| `/sentinel spectate Alex` and `/sentinel return` | Save your return point, observe, then restore game mode and location |
+| `/sentinel freeze Alex` and `/sentinel unfreeze Alex` | Temporarily restrict grounded players' movement, interactions, inventory clicks and direct combat for at most 600 ticks |
+| `/sentinel watchlist Alex add` or `remove` | Label future alerts. Run `/sentinel watchlist` to list names |
+| `/sentinel reset Alex confirm` | Admin only. Clear active counters and analysis, retaining evidence and review totals |
+
+Grant `sentinel.moderate` only to trusted moderators for spectating, freezing, export and watchlist changes. Administrators also have these tools. Operators and holders of `sentinel.exempt.freeze` are immune. Freezing does not protect against environmental damage. Use it only in safe areas. Disconnects end freezes. Spectators are restored on return, disconnect, target departure or clean shutdown. The saved return point also supports recovery on rejoin. Restrict access to evidence files, server backups and Discord channels.
+
+### Pattern settings and limits
+
+The default `analysis` section uses a rolling 300-second window capped at 2,048 eligible samples per metric per player. A pattern needs 20 samples, an 80 percent share and a 60-second per-metric cooldown. Tune `window-seconds`, `minimum`, `percent` and `cooldown-seconds`. Ratios reset on disconnect. Counts and evidence persist. Samples exclude non-survival players, frozen players, ping above 180 ms and one-minute TPS below 18.5. Manual observations can still describe excluded actions.
+
+- **AnchorConsistency** compares repeated inclusive tick counts against matched own-anchor sequences up to 201 ticks. The three-tick threshold needs the configured recent three-tick ratio. One- and two-tick thresholds stay independent.
+- **CrystalA** measures fast own-crystal breaks. **CrystalB** measures repeated rounded millisecond intervals up to 150 ms. **CrystalC** checks repeated yaw changes exceeding 100° between placement and detonation within 100 ms. Only matched own breaks within ten seconds enter the denominator. Crystal threshold reviews also require a high recent fast share.
+- **AutoTotemB** looks at recurring same-hand refill ticks and recent totem inventory clicks. **AutoRefill** measures intervals between observed number-key refills of empty hotbar slots, verified on the next tick. Totems are excluded from that check.
+- **AutoXP** and **AutoPot** measure repeated tick intervals between experience bottles and thrown potions. **InventoryMove** samples movement near inventory clicks only without Grim. These are review prompts, never automatic punishments.
+
+In summaries, ratios count matching actions over eligible samples. Anchor matches mean one to three ticks, with the individual buckets shown separately. An advanced pattern can prompt review before a legacy counter fills. Counter completions without sufficient ratios are marked in the progress feed and reset without escalation.
 
 ## Manual observations
 
@@ -83,7 +119,7 @@ Only the server console can submit Grim reports. Reports for the same player and
 | AUTOTOTEM | Same-hand refill within two ticks | 5 |
 | CRYSTAL | Own crystal hit within 5 ms and detonated | 1,000 |
 
-The placement tick counts as tick one. The same player must place an empty anchor, use glowstone, then interact with the charged anchor at the same location. A block explosion must follow. Interference can discard the sequence. Each completion enters only one bucket. Counters accumulate independently across sessions. A full bucket displays its final count, requests review and starts again at zero. For example, Alex | ANCHOR2TICK | 10/10 is a macro review request.
+The placement tick counts as tick one. The same player must place an empty anchor, use glowstone, then interact with the charged anchor at the same location. A block explosion must follow. Interference can discard the sequence. Each completion enters only one bucket. Counters accumulate independently across sessions. A full bucket displays its count and resets. The pattern settings above govern three-tick and crystal escalation. For example, Alex | ANCHOR2TICK | 10/10 is a macro review request.
 
 Crystal timing runs from the placement event to a direct attack by the same player on the same entity. The crystal must explode on the attack tick. This measures server processing time. Packet batching, lag and tick boundaries can make human inputs look very fast. Neither 0.0001 ms nor the 5 ms starting threshold proves automation. Review repeated patterns alongside gameplay evidence.
 
@@ -104,7 +140,8 @@ Change a target with `/sentinel target ANCHOR2TICK 10`. Existing counts remain u
 1. Create a webhook in a private Discord staff channel under Server Settings → Integrations → Webhooks. Copy its URL.
 2. Save only the URL on one line in plugins/Sentinel/webhook.txt, or set SENTINEL_WEBHOOK in the server environment and restart. The environment variable takes precedence. Never paste the secret into chat or commit it.
 3. Run `/sentinel reload` then `/sentinel test`. Check Discord for the test message and check console for any HTTP errors. A queued test does not confirm receipt.
-4. Only review requests (including forwarded Grim alerts) and explicit tests go to Discord. Reviews include the Minecraft name, check, count and timing detail. No automatic role ping. Set discord-reviews to false and reload to disable. The bounded queue is best effort.
+4. Reviews use branded embeds. For separate destinations create webhook-combat.txt, webhook-movement.txt and webhook-punishment.txt alongside webhook.txt, or set SENTINEL_WEBHOOK_COMBAT, SENTINEL_WEBHOOK_MOVEMENT and SENTINEL_WEBHOOK_PUNISHMENT. Missing destinations use the default. The punishment route reports kick requests, not confirmed disconnections. Tests and summaries use the default route.
+5. Optional settings under `discord` include a quoted numeric `role-id`, `cooldown-seconds` (30 per player and category), `attachments` (latest player history as a text file), `player-heads` (shares UUID with mc-heads.net) and `daily` (review totals at UTC date rollover). Mentions, attachments, heads and summaries are off by default. Enabling attachments shares the player's stored history with that channel, including other categories. The webhook queue is best effort. Set discord-reviews to false and reload to disable all Discord delivery.
 
 ## Verify on staging
 

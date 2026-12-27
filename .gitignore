@@ -6,3 +6,6 @@ run/
 .env*
 plugins/
 webhook.txt
+
+webhook-*.txt
+exports/
