@@ -18,3 +18,9 @@ roles:
   admin: [sentinel.admin]
 # Put the secret in SENTINEL_WEBHOOK or plugins/Sentinel/webhook.txt.
 discord-reviews: true
+# GrimAC 2.3.74 Simulation events on distinct airborne server ticks.
+# Review only until tested. Never counts raw movement packets.
+flight:
+  kick: false
+  threshold: 50
+  window-seconds: 15

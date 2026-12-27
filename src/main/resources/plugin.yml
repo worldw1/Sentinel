@@ -1,5 +1,5 @@
 name: Sentinel
-version: 1.1.0
+version: 1.2.0
 api-version: '1.21.11'
 main: dev.sentinel.Sentinel
 softdepend: [GrimAC, TotemGuard]
@@ -21,5 +21,8 @@ permissions:
   sentinel.review:
     default: op
   sentinel.check:
-    description: Observe the next natural totem pop
+    description: Run passive manual checks
+    default: op
+  sentinel.exempt.flight:
+    description: Exempt from the Sentinel airborne movement rule
     default: op
