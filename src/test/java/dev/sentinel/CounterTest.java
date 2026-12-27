@@ -43,6 +43,16 @@ public class CounterTest {
             try { Review.routes(java.util.List.of("2:2 [alert]",invalid)); throw new AssertionError(); }
             catch (IllegalArgumentException expected) {}
         }
+        FlightWindow window=new FlightWindow();
+        for(int tick=0;tick<49;tick++) {
+            assert !window.record(tick,300,50);
+            assert !window.record(tick,300,50);
+        }
+        assert window.size(48,300)==49;
+        assert window.record(49,300,50);
+        assert window.size(300,300)==49;
+        assert window.size(349,300)==0;
+        assert !window.record(350,300,50);
         System.out.println("Sentinel timing and review counter tests passed");
     }
 }
