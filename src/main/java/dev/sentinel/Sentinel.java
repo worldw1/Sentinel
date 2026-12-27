@@ -30,6 +30,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
+    private final Monitor monitor=new Monitor(this);
     private final Panel panel = new Panel();
     private final Set<UUID> muted = new HashSet<>();
     private File file;
@@ -49,6 +50,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        monitor.start();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(totems,this);
         getServer().getPluginManager().registerEvents(panel,this);
@@ -57,6 +59,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             int tick = Bukkit.getCurrentTick();
             totems.tick(tick);
             combat.tick(tick);
+            monitor.tick(tick);
             anchors.values().removeIf(a -> tick - a.placed() > 2);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
@@ -76,6 +79,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if (target < 1) throw new IllegalArgumentException();
             next.put(kind, target);
         }
+        monitor.configure();
         discord.configure(getDataFolder().toPath(), getConfig().getBoolean("discord-reviews"));
         limit = ms;
         targets.putAll(next);
@@ -193,11 +197,28 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return true;
         }
         if(sub.equals("check") && (admin || s.hasPermission("sentinel.check"))) {
-            s.sendMessage(args.length==2?totems.watch(Bukkit.getPlayerExact(args[1])):"/sentinel check <player>");
+            if (args.length<2 || args.length>3) {
+                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|all|stop]");
+                return true;
+            }
+            Player target=Bukkit.getPlayerExact(args[1]);
+            String mode=args.length==2?"totem":args[2].toLowerCase(Locale.ROOT);
+            if (mode.equals("stop") && target!=null) totems.cancel(target);
+            s.sendMessage(mode.equals("totem")?totems.watch(target):monitor.watch(target,mode));
             return true;
         }
         if (!admin && !allowed(s,"review") && !allowed(s,"progress")) {
             s.sendMessage("Sentinel | Staff permission required."); return true;
+        }
+        if(sub.equals("flight") && args.length==2) {
+            Player target=Bukkit.getPlayerExact(args[1]);
+            s.sendMessage(target==null?"Choose an online player.":monitor.progress(target));
+            return true;
+        }
+        if(sub.equals("status")) {
+            s.sendMessage(monitor.status());
+            s.sendMessage(String.format(Locale.ROOT,"TPS %.1f • online %d • Discord %s",Bukkit.getTPS()[0],Bukkit.getOnlinePlayers().size(),discord.ready()?"ready":"off"));
+            return true;
         }
         if(sub.equals("alerts") && s instanceof Player staff) {
             if(!muted.add(staff.getUniqueId())) muted.remove(staff.getUniqueId());
@@ -252,6 +273,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("§bSentinel • Paper 1.21.11 §f"+targets+" • crystal ≤ "+limit+" ms");
                     for (String role : List.of("progress","review","admin"))
                         s.sendMessage(role+" "+getConfig().getStringList("roles."+role));
+                    s.sendMessage(monitor.status());
+                    s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|all|stop]");
                     s.sendMessage("GrimAC "+(Bukkit.getPluginManager().isPluginEnabled("GrimAC")?"installed":"absent")+" • /sentinel grim prepares routing");
                     s.sendMessage("Totems "+(totems.external()?"handled by TotemGuard":"active")+" • /sentinel check <player>");
                     s.sendMessage("/sentinel gui • alerts • inspect <player> • logs <player>");

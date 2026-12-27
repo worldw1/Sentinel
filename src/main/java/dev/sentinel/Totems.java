@@ -15,6 +15,10 @@ final class Totems implements Listener {
     private record Pop(int tick, EquipmentSlot hand, boolean manual) {}
     Totems(Sentinel plugin) { this.plugin = plugin; }
     boolean external() { return Bukkit.getPluginManager().isPluginEnabled("TotemGuard"); }
+    void cancel(Player player) {
+        watching.remove(player.getUniqueId());
+        pending.computeIfPresent(player.getUniqueId(),(id,pop)->new Pop(pop.tick(),pop.hand(),false));
+    }
     String watch(Player player) {
         if (external()) return "TotemGuard active. Its checks own totem monitoring.";
         if (player==null || player.getGameMode()!=GameMode.SURVIVAL) return "Choose an online survival player.";
