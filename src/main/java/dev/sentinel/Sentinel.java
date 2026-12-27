@@ -31,6 +31,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
+    final AntiWeakness weakness = new AntiWeakness(this);
     final Quality quality=new Quality(this);
     final Casebook cases=new Casebook(this);
     final TotemBridge tg=new TotemBridge(this);
@@ -59,7 +60,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
-        for(Listener listener:List.of(quality,tg,patterns))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(quality,tg,patterns,weakness))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -98,6 +99,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.configure();
         quality.configure();
+        weakness.reset();
         analysis.configure();
         discord.configure(getDataFolder().toPath(),getConfig());
         limit = ms;

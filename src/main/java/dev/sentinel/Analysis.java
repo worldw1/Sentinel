@@ -84,6 +84,7 @@ final class Analysis implements Listener {
         String timing=String.format(Locale.ROOT,"%.3f ms • %.1f°",ms,angle);
         if(quick) app.flag(p.getUniqueId(),Counter.Kind.CRYSTAL,"CrystalA "+timing,extra);
         else if(!extra.isEmpty()) app.notice(p,extra+" | "+timing,true);
+        app.weakness.confirmed(p,quick);
     }
     String totem(Player p,int ticks,boolean fast){
         if(!healthy(p))return "";
