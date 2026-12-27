@@ -1,4 +1,4 @@
-# Sentinel 1.4.0 · Paper 1.21.11
+# Sentinel 1.5.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -6,35 +6,48 @@
 ![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
-[Download Sentinel 1.4.0](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0.jar) · [Source ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0-source.zip) · [Browse Java](src/main/java/dev/sentinel)
+[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/Sentinel-1.5.0.jar) · [IntelliJ source ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/Sentinel-1.5.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/) · [Browse Java](src/main/java/dev/sentinel)
 
-A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
+## AntiWeakness · 1.5.0
 
-## Verify the 1.4.0 downloads
+Passive by default. While a survival player has Weakness and no Strength, Sentinel observes hotbar changes from a non-sword to a sword. A confirmed break of their own crystal with that sword slot in the same or next tick requests staff review. Each swap counts once. The crystal must explode in the attack tick. Existing quality gates apply. Manual swaps, lag and packet batching can produce identical timing. Check repeated patterns and combat context. Never punish from this alert alone.
 
-Save [SHA256SUMS](https://raw.githubusercontent.com/worldw1/Sentinel/8b79e1cfc41438a6dd6d1c8b6ff6a1e3a54e6fed/SHA256SUMS) beside the JAR and the IntelliJ source ZIP linked above. GitHub's automatically generated source archives have different contents.
+To test on a staging server, set this in plugins/Sentinel/config.yml and run `/sentinel reload`.
+
+```yaml
+anti-weakness:
+  active: true
+```
+
+Two CrystalA flags on different ticks within 200 ticks schedule Weakness I for 40 ticks starting the next tick. The default CrystalA cutoff is 5 ms from placement to attack. The active probe has a 1,200-tick cooldown per session and changes real combat. Existing Weakness or Strength prevents application. Death, teleport, disconnect and reload reset the window. Set active to false to return to passive mode. Add AntiWeakness to disabled-checks to disable both. Grim keeps its existing responsibilities.
+
+Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode never applies a potion. With existing Weakness, compare manual swaps at 0, 1 and 2 ticks. Only the first two should alert. Verify no review with Strength, a cancelled attack or another player's crystal. Then enable active mode and confirm the effect, cooldown and staff routing. Live integration remains unverified.
+
+## Verify the 1.5.0 downloads
+
+Save [SHA256SUMS](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/SHA256SUMS) beside the JAR and the IntelliJ source ZIP linked above. GitHub's automatically generated source archives have different contents.
 
 From that folder, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Expect `OK` for both files. If you downloaded only the JAR, use the single-file check below and compare the full result with the JAR line in SHA256SUMS.
 
 | Platform | JAR only |
 | --- | --- |
-| macOS | `shasum -a 256 Sentinel-1.4.0.jar` |
-| Linux | `sha256sum Sentinel-1.4.0.jar` |
-| Windows PowerShell | `Get-FileHash Sentinel-1.4.0.jar -Algorithm SHA256` |
+| macOS | `shasum -a 256 Sentinel-1.5.0.jar` |
+| Linux | `sha256sum Sentinel-1.5.0.jar` |
+| Windows PowerShell | `Get-FileHash Sentinel-1.5.0.jar -Algorithm SHA256` |
 
-Ignore uppercase versus lowercase. If any digit differs, stop before installing and download the file again from the [1.4.0 release](https://github.com/worldw1/Sentinel/releases/tag/v1.4.0).
+Ignore uppercase versus lowercase. If any digit differs, stop before installing and download the file again from the [1.5.0 release](https://github.com/worldw1/Sentinel/releases/tag/v1.5.0).
 
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.4.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.5.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the [IntelliJ project ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.4.0/Sentinel-1.4.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.4.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.5.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.5.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.4.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.5.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
