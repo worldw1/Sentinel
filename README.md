@@ -10,6 +10,20 @@
 
 A Java 21 server plugin by [worldw1](https://github.com/worldw1). Sentinel tracks respawn anchor, crystal and totem timings. Optional GrimAC integration forwards movement, knockback, reach, hitbox and packet alerts to the same staff feed. The default policy is review only. An optional airborne movement rule can kick players. Sentinel never bans.
 
+## Verify the 1.4.0 downloads
+
+Save [SHA256SUMS](https://raw.githubusercontent.com/worldw1/Sentinel/8b79e1cfc41438a6dd6d1c8b6ff6a1e3a54e6fed/SHA256SUMS) beside the JAR and the IntelliJ source ZIP linked above. GitHub's automatically generated source archives have different contents.
+
+From that folder, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Expect `OK` for both files. If you downloaded only the JAR, use the single-file check below and compare the full result with the JAR line in SHA256SUMS.
+
+| Platform | JAR only |
+| --- | --- |
+| macOS | `shasum -a 256 Sentinel-1.4.0.jar` |
+| Linux | `sha256sum Sentinel-1.4.0.jar` |
+| Windows PowerShell | `Get-FileHash Sentinel-1.4.0.jar -Algorithm SHA256` |
+
+Ignore uppercase versus lowercase. If any digit differs, stop before installing and download the file again from the [1.4.0 release](https://github.com/worldw1/Sentinel/releases/tag/v1.4.0).
+
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
