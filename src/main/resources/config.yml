@@ -42,3 +42,6 @@ quality:
   grace-ticks: 40
   skip-bedrock: true
 disabled-checks: []
+# Passive observation under existing Weakness. Active mode changes gameplay.
+anti-weakness:
+  active: false
