@@ -8,7 +8,7 @@ Implemented measurements include decoded packet ordering, client tick intervals,
 
 Heuristics include multiple attack targets in one client tick, repeated attack and block-use order, clustered block use, click and attack overlap, non-finite movement or pitch outside the normal range, and sustained high client tick rates. These are observations about packet sequences. They do not identify the item, confirm a hit or identify a particular client. Repeated patterns and rapid inputs can be legitimate.
 
-Partial coverage includes friction, gravity, acceleration, input fit, current ray intersection and mining progress. Full collision simulation, lag-compensated hitboxes, server inventory reconciliation, vehicle and elytra prediction, and client installation inspection are outside this implementation.
+Partial coverage includes friction, gravity, acceleration, input fit, current ray intersection and mining progress. Loaded block shape sweeps and latency-window target ray checks are contextual. Exact client simulation, historical world reconstruction, server inventory reconciliation, vehicle and elytra prediction, and client installation inspection are outside this implementation.
 
 Automated tests exercise synthetic traces, sample limits, cancellation, timing, matching and prediction math. Live Grim compatibility, Paper event ordering, translated clients, server performance and false positive rates require staging.
 
@@ -142,16 +142,16 @@ Silent switching | Compare action state with server-held item | Partial
 Fast swapping | Legal state transitions and timing | Partial
 AutoSwap | Repeated swap/action correlations | Partial
 AutoRefill | Item availability and slot transitions | Heuristic
-AutoArmor | Armour slot changes | Partial
+AutoArmor | Armour slot changes | Partial, equipment transitions and slot timing
 AutoTool | Held-item and block-breaking correlation | Heuristic
 InventoryMove | Version- and server-specific inventory movement rules | Heuristic
 Inventory crafting | Crafting state validation | Unsupported as a detector
 Dropping items | Item entity and inventory consistency | Partial
 Chest stealing | Container interaction validation | Partial
-AutoEat | Food consumption and item-use progression | Partial
+AutoEat | Food consumption and item-use progression | Partial, item type and consumption intervals
 AutoPotion | Potion use and projectile validation | Heuristic
 AutoWeapon | Weapon selection and attack correlation | Partial
-FastUse | Item-use restrictions | Partial
+FastUse | Item-use restrictions | Partial, last observed use to consumption
 FastPlace | Block placement restrictions | Partial
 FastMine | Block-breaking progression | Partial, initial break speed and elapsed ticks
 Inventory desync | Server-authoritative slot comparison | Unsupported as a detector
@@ -231,14 +231,14 @@ AutoObsidian | Block placement and item availability | Partial, event context on
 KillAura | Attack validity, target changes and combat correlation | Partial, event context only
 AimAssist | Rotation and target acquisition analysis | Partial, event context only
 TriggerBot | Target visibility, attack timing and interaction history | Partial, event context only
-Reach | Server-authoritative attack distance | Partial, current target box distance without rewind
-Hitbox | Server-side entity geometry | Partial, expanded ray intersection without rewind
+Reach | Server-authoritative attack distance | Partial, current distance and recent target ray samples
+Hitbox | Server-side entity geometry | Partial, expanded current and latency-window target boxes
 AutoClicker | Click intervals, burst statistics and attack validation | Partial, event context only
 MultiAura | Multiple-target attack validity | Heuristic, repeated multi-target tick groups
 Criticals | Critical-hit conditions | Partial, critical state and fall distance
 Velocity | Expected versus observed movement | Partial, event context only
 AntiKnockback | Repeated unexplained velocity deviations | Partial, event context only
-Backtrack | Historical entity-state and attack validity | Partial, event context only
+Backtrack | Historical entity-state and attack validity | Partial, recent target boxes and RTT
 AimLock | Rotation-target correlation | Partial, event context only
 SilentAim | Server-observable attack and targeting consistency, with limited confidence | Partial, event context only
 AutoWeapon | Weapon state and attack correlation | Partial, event context only
@@ -255,8 +255,8 @@ HighJump | Vertical movement constraints | Partial, requires external movement v
 Step | Collision and elevation validation | Partial, requires external movement validation
 Spider | Climbing and collision rules | Partial, requires external movement validation
 Jesus | Fluid movement rules | Partial, requires external movement validation
-Phase | Collision validation | Partial, requires external movement validation
-NoClip | World collision consistency | Partial, requires external movement validation
+Phase | Collision validation | Partial, swept block shapes and step paths
+NoClip | World collision consistency | Partial, swept block geometry
 Sprint | Sprint-state and movement rules | Partial, requires external movement validation
 SafeWalk | Usually not reliably detectable | Not reliably detectable server-side
 NoSlow | Item-use movement constraints | Partial, requires external movement validation
@@ -309,9 +309,9 @@ Movement packet irregularities | Movement state and timing analysis | Partial, f
 AutoSwap | Review server state and event history | Partial, no standalone verdict
 FastPlace | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
 FastMine | Review server state and event history | Partial, initial break speed and elapsed ticks
-FastUse | Review server state and event history | Partial, no standalone verdict
+FastUse | Review server state and event history | Partial, last observed use to consumption
 AutoRefill | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
-AutoArmor | Review server state and event history | Partial, no standalone verdict
+AutoArmor | Review server state and event history | Partial, equipment transitions and slot timing
 AutoTool | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
-AutoEat | Review server state and event history | Partial, no standalone verdict
+AutoEat | Review server state and event history | Partial, item type and consumption intervals
 AutoPotion | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag

@@ -8,11 +8,17 @@
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
+## Sentinel 2.1.0 by worldw1
+
+[Staff handbook](worldw1-Sentinel-Staff-2.1.0.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.0.pdf)
+
+The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
+
 ## Major overhaul — investigations
 
 [Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
-Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. The PDFs below describe 1.9.4 and their auto-ban instructions do not apply to 2.0.
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.0 PDFs below. Older automatic ban instructions no longer apply.
 
 ### 2.1 diagnostic workflow
 
@@ -20,8 +26,8 @@ Back up the plugin directory and use a staging server. Restart after changing di
 
 1. Run `/sentinel client Alex` to check the reported brand and protocol. A proxy can rewrite these values and a client can fabricate them.
 2. Run `/sentinel packets Alex detail`. Compare the latest ten action strings with `/sentinel clicks Alex` and `/sentinel combat Alex`. Packet timestamps measure decoded receipt, Paper timestamps measure processing. One packet need not produce an accepted hit. RTT is the elapsed time of matched play Ping/Pong IDs, not one-way delay. Unmatched replies can follow resets.
-3. Check `/sentinel movement Alex` for horizontal and vertical prediction error and reported input fit. The residual is the larger of excess horizontal acceleration and absolute vertical error. Only ordinary free air and selected flat full blocks are sampled. Knockback, terrain changes, movement modifiers, custom gravity and event grouping can invalidate comparisons. Use Grim for authoritative movement review. Disable this sampling with diagnostics.air.
-4. Check `/sentinel reach Alex detail` against video and Grim. The nearest box distance and expanded ray intersection use the current server position without latency rewind. A miss alone is inconclusive. `/sentinel mining Alex detail` estimates ticks from block damage speed when the start and end tool type and speed agree. Effects and custom breaking rules can still change during mining.
+3. Check `/sentinel movement Alex` for horizontal and vertical prediction error and reported input fit. The residual is the larger of excess horizontal acceleration and absolute vertical error. Drag predictions use ordinary free air and selected flat full blocks. Separately, diagnostics.collision clips the reported displacement against loaded block shapes, comparing a step-up path when applicable. Clipped counts are differences over 0.035 blocks. Skip disputed cases with moving blocks, vehicles, fluids, changing poses or entity pushes. Knockback, terrain changes, movement modifiers, custom gravity and event grouping can invalidate comparisons. Use Grim for authoritative movement review. Disable this sampling with diagnostics.air.
+4. Check `/sentinel reach Alex detail` against video and Grim. Compare the current box with the rewind count. For a healthy attacker the ray is also checked against recent target boxes expanded by 0.1 blocks from 50 ms before to 150 ms after the reported RTT in sample age. At least two samples are required. Rewind uses the current attack direction and cannot reproduce exact client visibility. A miss alone is inconclusive. `/sentinel mining Alex detail` estimates ticks from block damage speed when the start and end tool type and speed agree. Effects and custom breaking rules can still change during mining.
 5. Leave diagnostics.reviews false during calibration. If enabled, the packet listener can request one review per minute per player after at least 200 recent client tick groups. Check for normal building, inventory hotkeys, lag, translation and other plugins. Reviews never feed the multi-family score or trigger a ban. Disable reviews and reload if they are noisy.
 
 Storage per online player is capped at 240 frames of 32 action characters, 256 attack timestamps, 128 pending probes and 64 RTT samples. Frames are evaluated over at most 15 seconds. The bridge only observes existing probes. Teleport, respawn or reconnect resets the trace. The new commands require sentinel.check or admin access.
@@ -52,9 +58,9 @@ Median and p10–90 summarize typical gaps. SD and median absolute deviation mea
 
 L1 means observe. L2 means two recent review families. L3 adds multiple PvP encounters separated by more than 100 ticks without a hit. These are review priorities, not guilt estimates. Related explosive checks share one family, with inventory separate and a 20-tick separation gate. Bridge notices and diagnostics do not raise the count. Poor quality yields inconclusive. No inferred L4 verdict. Check manual skill, latency, cancellations, custom mechanics and earlier encounters before acting.
 
-## Alert evidence in 1.9.4
+## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-1.9.4.pdf) · [Archived 1.x setup PDF](worldw1-Sentinel-Setup-1.9.4.pdf) · [Editable staff handbook](worldw1-Sentinel-Staff-1.9.4.docx)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.0.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.0.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -102,8 +108,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-1.9.4.pdf) or [Word](https://github.com/worldw1/Sentinel/raw/main/worldw1-Sentinel-Staff-1.9.4.docx) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-1.9.4.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.0.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.0.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
