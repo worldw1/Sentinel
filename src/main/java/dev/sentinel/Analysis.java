@@ -11,6 +11,12 @@ import java.util.*;
 
 final class Analysis implements Listener {
     private final Sentinel app;
+    private final Map<UUID,AnchorPhases> phases=new HashMap<>();
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void damaged(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if(event.getEntity() instanceof Player p && healthy(p) && event.getFinalDamage()>0)
+            phases.computeIfAbsent(p.getUniqueId(),k->new AnchorPhases()).damage(Bukkit.getCurrentTick());
+    }
     private final Map<UUID,Map<String,Trend>> samples=new HashMap<>();
     private final Map<UUID,Map<String,Integer>> previous=new HashMap<>();
     private final Map<UUID,Integer> moved=new HashMap<>();
@@ -20,7 +26,7 @@ final class Analysis implements Listener {
     void configure(){
         var c=app.getConfig();
         disabled.clear();disabled.addAll(c.getStringList("disabled-checks"));
-        samples.clear();previous.clear();app.patterns.clearAll();
+        phases.clear();samples.clear();previous.clear();app.patterns.clearAll();
         span=Math.clamp(c.getInt("analysis.window-seconds",300),10,3600)*20;
         min=Math.clamp(c.getInt("analysis.minimum",20),5,2048);
         percent=Math.clamp(c.getInt("analysis.percent",80),50,100);
@@ -36,7 +42,7 @@ final class Analysis implements Listener {
         return p!=null && p.getGameMode()==GameMode.SURVIVAL && p.getPing()>=0 && p.getPing()<=180
             && Bukkit.getTPS()[0]>=18.5 && app.quality.reason(p).isEmpty();
     }
-    void clear(UUID id){app.patterns.clear(id);samples.remove(id);previous.remove(id);moved.remove(id);}
+    void clear(UUID id){phases.remove(id);app.patterns.clear(id);samples.remove(id);previous.remove(id);moved.remove(id);}
     private Trend sample(Player p,String name,int value,boolean match) {
         Trend t=samples.computeIfAbsent(p.getUniqueId(),k->new TreeMap<>()).computeIfAbsent(name,k->new Trend());
         t.add(Bukkit.getCurrentTick(),span,value,match);
@@ -63,6 +69,11 @@ final class Analysis implements Listener {
         if(!healthy(p))return;
         Trend t=sample(p,"Anchor",ticks,ticks<=3);
         String extra=app.patterns.anchor(p,ticks,chargeGap);
+        AnchorPhases trace=phases.get(p.getUniqueId());
+        if(trace!=null && app.enabled("AnchorG")){
+            String cross=trace.record(Bukkit.getCurrentTick(),ticks,chargeGap,span,min,percent,cooldown);
+            if(!cross.isEmpty()) extra=cross+(extra.isEmpty()?"":" | "+extra);
+        }
         if(kind!=null && app.enabled("AnchorConsistency") && extra.isEmpty())
             extra=pattern(t,"AnchorConsistency "+ticks+"t ×"+t.count(ticks),t.frequent(t.count(ticks),min,percent));
         if(kind!=null && app.enabled(kind.name())) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t",extra);
