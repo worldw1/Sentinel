@@ -47,11 +47,21 @@ final class Quality implements Listener {
     String status(){return "Bedrock identity APIs "+bridges.size()+" • skip "+skip;}
     void tick(int now){
         if(now%20==0) for(Player p:Bukkit.getOnlinePlayers()){
-            links.computeIfAbsent(p.getUniqueId(),k->new Accuracy.Network()).sample(p.getPing());
+            var network=links.computeIfAbsent(p.getUniqueId(),k->new Accuracy.Network());
+            if(network.spike(p.getPing(),maxJitter))pause(p);
+            network.sample(p.getPing());
             if(now%100==0)identify(p);
         }
     }
-    void pause(Player p){app.patterns.clear(p.getUniqueId());pauses.put(p.getUniqueId(),Bukkit.getCurrentTick());}
+    void pause(Player p){
+        int now=Bukkit.getCurrentTick();
+        UUID id=p.getUniqueId();
+        if(!Objects.equals(pauses.put(id,now),now)) {
+            app.analysis.clear(id);
+            app.weakness.discard(id);
+            app.totems.discard(id);
+        }
+    }
     private void action(Player p){
         UUID id=p.getUniqueId(); int now=Bukkit.getCurrentTick();
         Integer prev=lastTick.put(id,now);
@@ -68,6 +78,7 @@ final class Quality implements Listener {
         if(now-pauses.getOrDefault(id,now-grace)<grace)return "join / teleport / action burst";
         if(p.getPing()<0 || p.getPing()>180)return "ping";
         Accuracy.Network n=links.get(id);
+        if(n!=null && n.spike(p.getPing(),maxJitter))return "ping spike";
         if(n!=null && n.jitter()>maxJitter)return "jitter";
         return "";
     }
@@ -76,7 +87,11 @@ final class Quality implements Listener {
         String reason=reason(p);
         return String.format(Locale.ROOT,"Ping %d ms • jitter %d ms • last tick %.1f ms • TPS %.1f • %s",p.getPing(),n==null?0:n.jitter(),lastMs,Bukkit.getTPS()[0],reason.isEmpty()?"stable":"paused: "+reason);
     }
-    @EventHandler public void end(ServerTickEndEvent e){lastMs=e.getTickDuration();if(lastMs>=maxTick)slowAt=Bukkit.getCurrentTick();}
+    @EventHandler public void end(ServerTickEndEvent e){lastMs=e.getTickDuration();if(lastMs>=maxTick){
+        int now=Bukkit.getCurrentTick();
+        if(now-slowAt>=grace)for(Player p:Bukkit.getOnlinePlayers())pause(p);
+        slowAt=now;
+    }}
     @EventHandler public void join(PlayerJoinEvent e){pause(e.getPlayer());identify(e.getPlayer());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){pause(e.getPlayer());}
