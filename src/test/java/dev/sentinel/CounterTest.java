@@ -3,6 +3,28 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        assert UpdateFeed.newer("1.9.0","1.9.2");
+        assert UpdateFeed.newer("1.9.1","1.9.2");
+        assert !UpdateFeed.newer("1.9.2","1.9.2");
+        for(String key:new String[]{"AnchorBurst","CrystalBurst","ClosePlace","DoubleHand"})
+            assert Calibration.check(key+" sample").equals(key);
+        for(int[] rule:new int[][]{{6,20},{4,40},{5,200},{3,300}}){
+            int need=rule[0],span=rule[1];
+            BurstWindow quick=new BurstWindow(),slow=new BurstWindow(),expired=new BurstWindow();
+            for(int i=0;i<need;i++){
+                assert !quick.add(i,true,need,span);
+                assert !quick.add(i,true,need,span);
+                assert !expired.add(i,true,need,span);
+            }
+            for(int i=0;i<need;i++){
+                assert quick.add(i+20,true,need,span)==(i==need-1);
+                assert !expired.add(i+700,true,need,span);
+            }
+            for(int i=0;i<100;i++){
+                assert !slow.add(i*span,true,need,span);
+                assert !quick.add(i+100,false,need,span);
+            }
+        }
         var series=new TimingSeries();
         for(int i=1;i<=4;i++) {
             boolean due=series.add(new TimingSeries.Point(i,i*10,1,i<4),20,3,80,10);
