@@ -12,12 +12,22 @@ final class Totems implements Listener {
     private final Sentinel plugin;
     private final Map<UUID,Integer> watching = new HashMap<>();
     private final Map<UUID,Pop> pending = new HashMap<>();
-    private record Pop(int tick, EquipmentSlot hand, boolean manual) {}
+    private final Map<UUID,LayoutRefills> layouts=new HashMap<>();
+    void discard(UUID id){layouts.remove(id);pending.remove(id);}
+    private record Pop(int tick, EquipmentSlot hand, boolean manual,long layout) {}
+    private long layout(Player player) {
+        long mask=0;
+        for(int slot=0;slot<36;slot++) {
+            var item=player.getInventory().getItem(slot);
+            if(item!=null && item.getType()==Material.TOTEM_OF_UNDYING)mask|=1L<<slot;
+        }
+        return mask;
+    }
     Totems(Sentinel plugin) { this.plugin = plugin; }
     boolean external() { return Bukkit.getPluginManager().isPluginEnabled("TotemGuard"); }
     void cancel(Player player) {
         watching.remove(player.getUniqueId());
-        pending.computeIfPresent(player.getUniqueId(),(id,pop)->new Pop(pop.tick(),pop.hand(),false));
+        pending.computeIfPresent(player.getUniqueId(),(id,pop)->new Pop(pop.tick(),pop.hand(),false,pop.layout()));
     }
     String watch(Player player) {
         if (external()) return "TotemGuard active. Its checks own totem monitoring.";
@@ -33,13 +43,19 @@ final class Totems implements Listener {
         if (slot==null || p.getInventory().getItem(slot).getType()!=Material.TOTEM_OF_UNDYING) return;
         UUID id = p.getUniqueId();
         boolean manual = watching.remove(id)!=null;
-        Pop previous = pending.put(id,new Pop(Bukkit.getCurrentTick(),slot,manual));
+        Pop previous = pending.put(id,new Pop(Bukkit.getCurrentTick(),slot,manual,plugin.analysis.healthy(p)?layout(p):0));
         if (previous!=null && previous.manual()) plugin.report(p,"Manual check interrupted by another pop");
     }
     @EventHandler public void leave(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
         watching.remove(id);
-        pending.remove(id);
+        pending.remove(id);discard(id);
+    }
+    private String sample(Player p,Pop pop,int tick,int dt,boolean fast) {
+        if(!plugin.enabled("AutoTotemH") || external() || !plugin.analysis.healthy(p))return "";
+        var a=plugin.analysis;
+        return layouts.computeIfAbsent(p.getUniqueId(),k->new LayoutRefills()).record(
+            tick,pop.layout(),dt,fast,a.span,a.min,a.percent,a.cooldown);
     }
     void tick(int tick) {
         watching.entrySet().removeIf(e -> {
@@ -56,6 +72,7 @@ final class Totems implements Listener {
             if (dt<1) return false;
             if (p.getInventory().getItem(pop.hand()).getType()!=Material.TOTEM_OF_UNDYING) {
                 if (dt<40) return false;
+                sample(p,pop,tick,dt,false);
                 plugin.analysis.totem(p,dt,false);
                 if (pop.manual()) plugin.report(p,"Manual check • no same-hand refill within 40 ticks");
                 return true;
@@ -63,6 +80,8 @@ final class Totems implements Listener {
             String result=(pop.manual()?"Manual • ":"")+pop.hand()+" refill in "+dt+" ticks";
             boolean fast=Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]);
             String pattern=plugin.analysis.totem(p,dt,fast);
+            String across=sample(p,pop,tick,dt,fast);
+            if(!across.isEmpty())pattern=across+(pattern.isEmpty()?"":" | "+pattern);
             if(fast && plugin.analysis.healthy(p) && plugin.enabled("AutoTotem")) plugin.flag(p.getUniqueId(),Counter.Kind.AUTOTOTEM,result,pattern);
             else if (!pattern.isEmpty()) plugin.notice(p,result+" | "+pattern,true);
             else if (pop.manual()) plugin.report(p,result+" • no flag");
