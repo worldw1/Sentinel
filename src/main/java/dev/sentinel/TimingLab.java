@@ -15,7 +15,7 @@ import net.kyori.adventure.text.Component;
 final class TimingLab implements Listener {
     static final List<String> CHECKS=List.of("CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI",
         "AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA");
-    private static final Set<String> MODES=Set.of("ms","reaction","consistency","hotbar","refill","full","anchor","crystal");
+    private static final Set<String> MODES=Set.of("network","swapback","explosives","consumables","ms","reaction","consistency","hotbar","refill","full","anchor","crystal");
     private final Sentinel app;
     private record Swap(int from,int to,long at,Material item) {}
     private record Back(String check,int from,int to,long at,double lead) {}
@@ -89,6 +89,10 @@ final class TimingLab implements Listener {
     }
     private static boolean relevant(String mode,String key){
         return switch(mode){
+            case "network" -> false;
+            case "swapback" -> key.equals("CrystalK")||key.equals("AutoPotC");
+            case "explosives" -> key.startsWith("Crystal")||key.startsWith("Anchor");
+            case "consumables" -> Set.of("AutoGapB","AutoPotC","AutoPearlB","AutoMendB").contains(key);
             case "refill" -> key.contains("Totem")||key.contains("Refill");
             case "hotbar" -> Set.of("Hotbar","Sword","CrystalK","AutoPotC","AutoToolA").contains(key);
             case "crystal" -> key.startsWith("Crystal")||key.equals("Sword");
@@ -112,7 +116,7 @@ final class TimingLab implements Listener {
             if(w!=null && ob.point.tick()-w.start>=0 && relevant(w.mode,ob.name))
                 w.series.computeIfAbsent(ob.name,k->new TimingSeries()).add(ob.point,1300,2049,100,1200);
             var series=t.series.computeIfAbsent(ob.name,k->new TimingSeries());
-            boolean due=series.add(ob.point,a.span,a.min,a.percent,a.cooldown);
+            boolean due=series.addSustained(ob.point,a.span,a.min,a.percent,a.cooldown);
             if(due && CHECKS.contains(ob.name) && review==null && now-notified.getOrDefault(id,now-21)>20) {
                 var stats=series.stats();
                 review=ob.name+" | "+label(ob.name)+" "+stats.format(unit(ob.name))+" "+ob.detail;
@@ -136,8 +140,19 @@ final class TimingLab implements Listener {
         }
         watches.entrySet().removeIf(entry->{
             Watch w=entry.getValue();
-            if(now-w.start<(w.mode.equals("full")?1200:300))return false;
             Player p=Bukkit.getPlayer(entry.getKey());
+            if(p!=null && w.mode.equals("network") && (now-w.start)%10==0){
+                for(String key:List.of("Ping","MSPT","TPS","Paused")){
+                    double value=switch(key){
+                        case "Ping" -> p.getPing();
+                        case "TPS" -> Bukkit.getTPS()[0];
+                        case "MSPT" -> Bukkit.getAverageTickTime();
+                        default -> app.quality.reason(p).isEmpty()?0:1;
+                    };
+                    w.series.computeIfAbsent(key,k->new TimingSeries()).add(new TimingSeries.Point(now,value,0,false),1300,2049,100,1200);
+                }
+            }
+            if(now-w.start<(w.mode.equals("full")?1200:300))return false;
             if(p!=null) {
                 app.report(p,"Manual "+w.mode+" | "+connection(p));
                 List<String> rows=rows(w.series,1300);
@@ -166,7 +181,10 @@ final class TimingLab implements Listener {
         samples.forEach((key,series)->{
             series.trim(Bukkit.getCurrentTick(),span);
             var stats=series.stats();
-            if(stats!=null)result.add(key+" "+label(key)+" • "+stats.format(unit(key)));
+            if(stats!=null && Set.of("Ping","MSPT","TPS","Paused").contains(key)){
+                result.add(key.equals("Paused")?"Timing paused in "+fmt(100*stats.mean())+"% of samples":
+                    key+" mean "+fmt(stats.mean())+" min "+fmt(stats.fastest())+" SD "+fmt(stats.spread())+(key.equals("TPS")?"":" ms"));
+            }else if(stats!=null)result.add(key+" "+label(key)+" • "+stats.format(unit(key)));
         });
         return result;
     }
