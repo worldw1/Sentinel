@@ -27,6 +27,7 @@ final class ServerServices {
     private String version;
     private record Partner(URI url,String name,String address,String token){}
     private Partner partner;
+    private long nextReport;
     private int reviews;
     ServerServices(Sentinel app){this.app=app;}
     void review(){reviews++;}
@@ -69,6 +70,7 @@ final class ServerServices {
                 !token.matches("[A-Za-z0-9_-]{32,128}"))throw new IllegalArgumentException();
             partner=new Partner(url,name,address,token);
             partners="scheduled";
+            nextReport=0;
             timer=Bukkit.getScheduler().runTaskTimer(app,()->report(gen),200L,6000L);
         }catch(Exception e){
             partners="configuration incomplete";
@@ -78,6 +80,8 @@ final class ServerServices {
     private void report(int gen){
         Partner info=partner;
         if(info==null || gen!=generation)return;
+        nextReport=System.nanoTime()+60_000_000_000L;
+        partners="sending";
         var data=new JsonObject();
         data.addProperty("name",info.name());data.addProperty("address",info.address());
         data.addProperty("version",version);data.addProperty("reviews",reviews);
@@ -93,7 +97,12 @@ final class ServerServices {
                     .POST(HttpRequest.BodyPublishers.ofString(data.toString())).build();
                 if(gen!=generation)return;
                 int code=http.send(request,HttpResponse.BodyHandlers.discarding()).statusCode();
-                if(gen==generation)partners="HTTP "+code+" at "+Instant.now();
+                if(gen==generation)partners="HTTP "+code+switch(code){
+                    case 204 -> " accepted";
+                    case 401,403 -> " check partner token";
+                    case 429 -> " rate limited";
+                    default -> " unexpected response";
+                }+" at "+Instant.now();
             }catch(Exception ex){if(gen==generation)partners="delivery failed";}
         });
     }
@@ -120,7 +129,19 @@ final class ServerServices {
     boolean command(CommandSender sender,String sub,String[] args,boolean admin){
         if(!sub.equals("updates")&&!sub.equals("partners"))return false;
         if(!admin){sender.sendMessage("Admin access required.");return true;}
-        if(sub.equals("partners"))sender.sendMessage("Partner reporting • "+partners);
+        if(sub.equals("partners")){
+            if(args.length==2 && args[1].equalsIgnoreCase("send")){
+                if(sender!=Bukkit.getConsoleSender())sender.sendMessage("Use the server console to send a report.");
+                else if(partner==null)sender.sendMessage("Reporting unavailable. Check partners.enabled, HTTPS endpoint and token.");
+                else if(nextReport!=0 && System.nanoTime()-nextReport<0)sender.sendMessage("Wait one minute between manual reports.");
+                else report(generation);
+            }
+            sender.sendMessage("Partner reporting • "+partners);
+            if(partner!=null){
+                sender.sendMessage("Server: "+partner.name()+" • Address: "+(partner.address().isBlank()?"withheld":partner.address()));
+                sender.sendMessage("Destination: "+partner.url().getHost()+" • 204 means accepted. Console: sentinel partners send");
+            }
+        }
         else if(enabled && args.length==2 && args[1].equalsIgnoreCase("check") && sender==Bukkit.getConsoleSender()){
             int gen=generation;pool.submit(()->check(gen));sender.sendMessage("Update check requested. See console.");
         }else sender.sendMessage("Sentinel "+version+" • updater "+updates);
