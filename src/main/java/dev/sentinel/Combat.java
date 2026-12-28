@@ -12,6 +12,32 @@ import org.bukkit.util.BoundingBox;
 /** Context only. No reach verdicts or extra violation counts. */
 final class Combat implements Listener {
     private record Sample(int tick,String text) {}
+    private final Map<UUID,Deque<Sample>> context=new HashMap<>();
+    private void remember(Player p,String text) {
+        var samples=context.computeIfAbsent(p.getUniqueId(),k->new ArrayDeque<>());
+        if(samples.size()>=8)samples.removeFirst();
+        samples.addLast(new Sample(Bukkit.getCurrentTick(),text));
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void slot(org.bukkit.event.player.PlayerItemHeldEvent e){
+        remember(e.getPlayer(),"slot "+(e.getPreviousSlot()+1)+"→"+(e.getNewSlot()+1));
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void damage(EntityDamageByEntityEvent e){
+        if(e.getDamager() instanceof Player p)remember(p,"hit "+e.getEntity().getType());
+        if(e.getEntity() instanceof Player p)remember(p,"damage from "+e.getDamager().getType());
+    }
+    String snapshot(Player p){
+        var inv=p.getInventory();
+        StringJoiner row=new StringJoiner(" · ");
+        row.add("slot "+(inv.getHeldItemSlot()+1)+" "+inv.getItemInMainHand().getType());
+        row.add("offhand "+inv.getItemInOffHand().getType());
+        int now=Bukkit.getCurrentTick();
+        var recent=context.get(p.getUniqueId());
+        if(recent!=null)for(Sample event:recent)
+            if(now-event.tick()<=100)row.add("-"+(now-event.tick())+"t "+event.text());
+        return row.toString();
+    }
     private record Motion(int tick,Location start) {}
     private final Map<UUID,Sample> reach=new HashMap<>(), movement=new HashMap<>();
     private final Map<UUID,Motion> pending=new HashMap<>();
@@ -55,6 +81,6 @@ final class Combat implements Listener {
     }
     @EventHandler public void leave(PlayerQuitEvent event) {
         UUID id=event.getPlayer().getUniqueId();
-        reach.remove(id); movement.remove(id); pending.remove(id);
+        context.remove(id);reach.remove(id); movement.remove(id); pending.remove(id);
     }
 }

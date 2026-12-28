@@ -24,6 +24,10 @@ final class Casebook {
         return "Items";
     }
     void review(Player p,String detail){
+        String key=p.getUniqueId()+".snapshots";
+        var evidence=new ArrayList<>(app.data.getStringList(key));
+        evidence.add(0,Instant.now()+" | "+detail+" | "+app.quality.describe(p)+" | "+app.combat.snapshot(p));
+        app.data.set(key,new ArrayList<>(evidence.subList(0,Math.min(10,evidence.size()))));
         if(detail.startsWith("AutoTotemF") || detail.contains("RoutingTest"))return;
         app.data.set(p.getUniqueId()+".signals."+family(detail),System.currentTimeMillis());
     }
@@ -84,6 +88,7 @@ final class Casebook {
                 Collections.reverse(rows);
                 if(rows.isEmpty())s.sendMessage("No evidence recorded.");
                 rows.forEach(s::sendMessage);
+                app.data.getStringList(id+".snapshots").forEach(s::sendMessage);
             }
             case "compare" -> {
                 s.sendMessage("Now: "+app.analysis.summary(id));
@@ -98,7 +103,7 @@ final class Casebook {
                 if(sub.equals("report")){
                     var rows=new ArrayList<String>();
                     rows.add("Sentinel • "+Instant.now()+" • "+p.getName()+" • "+id);
-                    rows.addAll(diagnosis(p));rows.addAll(app.data.getStringList(id+".history"));
+                    rows.addAll(diagnosis(p));rows.addAll(app.data.getStringList(id+".snapshots"));rows.addAll(app.data.getStringList(id+".history"));
                     try{
                         Path file=Files.createDirectories(app.getDataFolder().toPath().resolve("exports")).resolve(id+"-report-"+System.currentTimeMillis()+".txt");
                         Files.write(file,rows,StandardOpenOption.CREATE_NEW);s.sendMessage("Saved exports/"+file.getFileName());
