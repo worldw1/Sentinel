@@ -31,6 +31,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
+    final Diagnostics diagnostics=new Diagnostics(this);
     final Investigation investigation=new Investigation(this);
     final SessionReview sessions=new SessionReview(this);
     final CombatBursts bursts=new CombatBursts(this);
@@ -67,6 +68,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
+        diagnostics.start();
         for(Listener listener:List.of(investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
@@ -131,7 +133,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
+    public void onDisable() { diagnostics.stop(); investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {

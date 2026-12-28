@@ -17,7 +17,7 @@ final class Investigation implements Listener {
     private final Sentinel app;
     private int window,minimum,lines;
     private final Map<UUID,State> states=new HashMap<>();
-    private static final Set<String> commands=Set.of("combat","crystal","anchor","totem","clicks","cps","packets","timing","network","rotation","aim","reach","movement","velocity","inventory","violations","debug","history","coverage");
+    private static final Set<String> commands=Set.of("mining","client","combat","crystal","anchor","totem","clicks","cps","packets","timing","network","rotation","aim","reach","movement","velocity","inventory","violations","debug","history","coverage");
     private record Row(int tick,long nanos,String category,String action,String text,boolean healthy,double value){}
     private record Pair(int tick,double turn,double target,double error){}
     private static final class State {
@@ -29,6 +29,12 @@ final class Investigation implements Listener {
         Integer debug,lastHit,lastMove;
         int lastPair,activeHits,switches;
         double sumError;
+        Location mining;
+        float progress;
+        int start;
+        Material block,tool;
+        final Deque<Integer> criticals=new ArrayDeque<>();
+        final Deque<Integer> misses=new ArrayDeque<>();
     }
     Investigation(Sentinel app){this.app=app;}
     void configure(){
@@ -91,6 +97,20 @@ final class Investigation implements Listener {
             s.lastPair=now;
         }
         s.target=victim.getUniqueId();s.look=look;s.bearing=bearing;s.lastHit=now;
+        var box=victim.getBoundingBox();
+        var origin=eye.toVector();
+        double nearest=origin.distance(new Vector(Math.clamp(origin.getX(),box.getMinX(),box.getMaxX()),
+            Math.clamp(origin.getY(),box.getMinY(),box.getMaxY()),Math.clamp(origin.getZ(),box.getMinZ(),box.getMaxZ())));
+        var range=p.getAttribute(org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE);
+        double limit=range==null?3:range.getValue();
+        boolean intersects=box.contains(origin)||box.expand(.1).rayTrace(origin,look,limit+.1)!=null;
+        boolean crit=e.isCritical();
+        if(app.analysis.healthy(p)&&!app.manualWeakness.running(p)){
+            if(s.criticals.size()>=64){s.criticals.removeFirst();s.misses.removeFirst();}
+            s.criticals.add(crit?1:0);s.misses.add(intersects?0:1);
+        }
+        row(p,"geometry","ray",String.format(Locale.ROOT,"nearest %.2fm range %.2fm current ray=%s critical=%s fall=%.2f",
+            nearest,limit,intersects,crit,p.getFallDistance()),nearest);
         row(p,"hit",gap?"acquire":same?"track":"switch",String.format(Locale.ROOT,
             "%s eye error %.1f° distance %.2fm cooldown %.2f %s sprint=%s shield=%s",gap?"acquire":same?"track":"switch",error,
             eye.distance(victim.getEyeLocation()),p.getAttackCooldown(),p.getInventory().getItemInMainHand().getType(),p.isSprinting(),victim.isBlocking()),error);
@@ -108,7 +128,25 @@ final class Investigation implements Listener {
         event(e.getPlayer(),m==Material.RESPAWN_ANCHOR?"anchor":"block","placed "+m+" against "+e.getBlockAgainst().getType());
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void mine(BlockBreakEvent e){event(e.getPlayer(),"block","broke "+e.getBlock().getType());}
+    public void startMine(BlockDamageEvent e){
+        Player p=e.getPlayer();State s=state(p);
+        s.mining=e.getBlock().getLocation();s.start=Bukkit.getCurrentTick();
+        s.progress=e.getBlock().getBreakSpeed(p);s.block=e.getBlock().getType();
+        s.tool=p.getInventory().getItemInMainHand().getType();
+    }
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void abortMine(BlockDamageAbortEvent e){state(e.getPlayer()).mining=null;}
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void mine(BlockBreakEvent e){
+        Player p=e.getPlayer();State s=state(p);var b=e.getBlock();
+        int ticks=Bukkit.getCurrentTick()-s.start+1;
+        boolean stable=b.getLocation().equals(s.mining)&&s.block==b.getType()&&ticks>0&&ticks<=400
+            &&s.tool==p.getInventory().getItemInMainHand().getType()&&s.progress>0&&s.progress==b.getBreakSpeed(p);
+        s.mining=null;
+        int expected=stable?(int)Math.ceil(1.0/s.progress):0;
+        row(p,"block",stable&&ticks+2<expected?"early":"break","broke "+b.getType()+
+            (stable?" observed "+ticks+"t estimate "+expected+"t "+s.tool:" unpaired or changed conditions"),ticks);
+    }
     @EventHandler(priority=EventPriority.MONITOR)
     public void click(InventoryClickEvent e){
         if(e.getWhoClicked() instanceof Player p&&!Panel.isPanel(e.getView()))
@@ -142,7 +180,7 @@ final class Investigation implements Listener {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){
         State s=states.get(e.getPlayer().getUniqueId());
-        if(s!=null){archive(e.getPlayer(),s);s.lastHit=null;s.signals.clear();s.pairs.clear();}
+        if(s!=null){archive(e.getPlayer(),s);s.mining=null;s.criticals.clear();s.misses.clear();s.lastHit=null;s.signals.clear();s.pairs.clear();}
         event(e.getPlayer(),"movement","teleport "+e.getCause());
     }
     private void archive(Player p,State s){
@@ -162,6 +200,7 @@ final class Investigation implements Listener {
     String describe(Player p,String detail,boolean review){
         int now=Bukkit.getCurrentTick();State s=state(p);
         String a=detail.toLowerCase(Locale.ROOT);
+        if(a.startsWith("packet observation"))return Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)+" • packet context only";
         String family=a.startsWith("grim")||a.startsWith("airborne")?"bridge":
             a.contains("totem")||a.contains("refill")||a.contains("inventory")||a.contains("doublehand")?"inventory":
             a.contains("crystal")||a.contains("anchor")||a.contains("place")||a.contains("macro")||a.contains("weakness")?"explosive":"other";
@@ -175,7 +214,9 @@ final class Investigation implements Listener {
     }
     private static boolean relevant(String cmd,Row r){
         return switch(cmd){
-            case "aim","rotation","reach" -> r.category.equals("hit");
+            case "mining" -> r.category.equals("block");
+            case "reach" -> r.category.equals("geometry");
+            case "aim","rotation" -> r.category.equals("hit");
             case "combat" -> Set.of("damage","hit","attack","cancelled","projectile","block").contains(r.category);
             case "inventory" -> r.category.equals("inventory")||r.category.equals("totem");
             case "clicks","cps" -> Set.of("attack","swing","hit","cancelled").contains(r.category);
@@ -187,7 +228,7 @@ final class Investigation implements Listener {
     boolean command(CommandSender sender,String sub,String[] args,boolean admin){
         if(!commands.contains(sub))return false;
         if(!admin&&!sender.hasPermission("sentinel.check")){sender.sendMessage("Requires sentinel.check.");return true;}
-        if(sub.equals("coverage")){sender.sendMessage("Paper event evidence only. Grim handles prediction, reach, velocity and packet validation. ESP, keybinds and transaction timing unavailable. See COVERAGE.md.");return true;}
+        if(sub.equals("coverage")){sender.sendMessage("Optional Grim packet trace and clear-air estimates. Grim validates physics. ESP and keybinds unavailable. See COVERAGE.md.");return true;}
         if(args.length<2||args.length>3){sender.sendMessage("/sentinel "+sub+" <player> [detail]");return true;}
         Player p=Bukkit.getPlayerExact(args[1]);
         if(p==null||(sender instanceof Player viewer&&!viewer.canSee(p))){sender.sendMessage("No visible online player. For saved evidence use /sentinel evidence <name> with staff access.");return true;}
@@ -198,14 +239,17 @@ final class Investigation implements Listener {
             s.debug=Bukkit.getCurrentTick();sender.sendMessage("Passive movement sampling for 1200 ticks. /sentinel debug "+p.getName()+" stop");
         }
         sender.sendMessage(p.getName()+" • "+app.quality.describe(p)+" • avg "+app.quality.average(p)+" ms");
-        if(sub.equals("network"))return true;
+        if(Set.of("client","packets","movement","network").contains(sub)){
+            app.diagnostics.show(sender,p,sub,args.length==3&&args[2].equalsIgnoreCase("detail"));
+            if(!sub.equals("movement"))return true;
+        }
         int limit=args.length==3&&args[2].equalsIgnoreCase("detail")?20:lines;
         if(sub.equals("violations")||sub.equals("history")){
             var saved=app.data.getStringList(p.getUniqueId()+(sub.equals("history")?".encounters":".history"));
             if(saved.isEmpty())sender.sendMessage("No saved reports.");
             saved.stream().limit(limit).forEach(sender::sendMessage);return true;
         }
-        if(sub.equals("packets"))sender.sendMessage(app.monitor.status()+" • Paper processing only. Wire timing and transactions unavailable.");
+
         if(sub.equals("reach")||sub.equals("velocity"))sender.sendMessage("Context only. Check Grim for validation."+app.combat.context(p));
         var rows=s.rows.stream().filter(r->relevant(sub,r)).toList();
         if(rows.isEmpty()){sender.sendMessage("No matching observations in buffer.");return true;}
@@ -229,6 +273,8 @@ final class Investigation implements Listener {
             if(intervals.size()>=minimum)sender.sendMessage("Processing gaps (ms) "+BehaviourAnalysis.stats(intervals.stream().mapToDouble(x->x).toArray()).display());
             else sender.sendMessage("Need "+minimum+" eligible gaps. No timing conclusion.");
         }
+        if(sub.equals("mining"))sender.sendMessage("Early estimates "+rows.stream().filter(r->r.healthy&&r.action.equals("early")).count()+" • check effects, mining plugins and tick batching");
+        if(sub.equals("reach")||sub.equals("combat"))sender.sendMessage("Recent eligible hits since reset "+s.misses.size()+" • current ray misses "+Collections.frequency(s.misses,1)+" • criticals "+Collections.frequency(s.criticals,1)+" • no lag rewind, verify in Grim");
         if(sub.equals("rotation")||sub.equals("aim")){
             sender.sendMessage("Target switches "+rows.stream().filter(r->r.action.equals("switch")).count()+" • same-target pairs "+s.pairs.size());
             if(s.pairs.size()>=minimum){
