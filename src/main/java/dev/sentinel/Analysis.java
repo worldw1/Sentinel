@@ -57,12 +57,12 @@ final class Analysis implements Listener {
     private String pattern(Trend t,String check,boolean qualifies){
         return qualifies && t.due(Bukkit.getCurrentTick(),cooldown)?check+" • "+t.ratio():"";
     }
-    void anchor(Player p,int ticks,Counter.Kind kind){
+    void anchor(Player p,int ticks,Counter.Kind kind,int chargeGap){
         if(p==null)return;
         app.monitor.action(p,"anchor",ticks);
         if(!healthy(p))return;
         Trend t=sample(p,"Anchor",ticks,ticks<=3);
-        String extra=app.patterns.anchor(p,ticks);
+        String extra=app.patterns.anchor(p,ticks,chargeGap);
         if(kind!=null && app.enabled("AnchorConsistency") && extra.isEmpty())
             extra=pattern(t,"AnchorConsistency "+ticks+"t ×"+t.count(ticks),t.frequent(t.count(ticks),min,percent));
         if(kind!=null && app.enabled(kind.name())) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t",extra);
@@ -135,7 +135,10 @@ final class Analysis implements Listener {
             Bukkit.getScheduler().runTask(app,()->{
                 if(!p.isOnline())return;
                 ItemStack item=p.getInventory().getItem(slot);
-                if(item!=null && item.getType()==type) interval(p,"AutoRefill",12);
+                if(item!=null && item.getType()==type && healthy(p)) {
+                    interval(p,"AutoRefill",12);
+                    app.patterns.refill(p,slot,type);
+                }
             });
             return;
         }

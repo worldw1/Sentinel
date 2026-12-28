@@ -31,6 +31,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
+    final ManualWeakness manualWeakness=new ManualWeakness(this);
     final AntiWeakness weakness = new AntiWeakness(this);
     final Quality quality=new Quality(this);
     final Casebook cases=new Casebook(this);
@@ -60,7 +61,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
-        for(Listener listener:List.of(quality,tg,patterns,weakness))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(quality,tg,patterns,weakness,manualWeakness))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -72,6 +73,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
             quality.tick(tick);
+            manualWeakness.tick(tick);
             tools.tick(tick);
             totems.tick(tick);
             combat.tick(tick);
@@ -99,6 +101,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.configure();
         quality.configure();
+        manualWeakness.reset();
         weakness.reset();
         analysis.configure();
         discord.configure(getDataFolder().toPath(),getConfig());
@@ -115,7 +118,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
+    public void onDisable() { manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -131,7 +134,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if (e.getAction()!=Action.RIGHT_CLICK_BLOCK || b==null || e.useInteractedBlock()==Event.Result.DENY
                 || !(b.getBlockData() instanceof RespawnAnchor a)) return;
         anchors.computeIfPresent(Pos.of(b), (key, value) -> value.interact(e.getPlayer().getUniqueId(),
-                e.getMaterial()==Material.GLOWSTONE, a.getCharges()));
+                e.getMaterial()==Material.GLOWSTONE, a.getCharges(),Bukkit.getCurrentTick()));
     }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
@@ -141,7 +144,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Anchor a = anchors.remove(Pos.of(state.getBlock()));
         if (a==null) return;
         Kind kind = a.explosion(Bukkit.getCurrentTick());
-        analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind);
+        analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
@@ -235,7 +238,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         for(Player staff:Bukkit.getOnlinePlayers()) {
             boolean manual=detail.contains("Manual");
             if(!muted.contains(staff.getUniqueId()) && (allowed(staff,"progress") || (review && allowed(staff,"review"))
-                    || (manual && (staff.hasPermission("sentinel.check") || allowed(staff,"admin")))))
+                    || (manual && ((detail.contains("AntiWeakness") && staff.hasPermission("sentinel.check.weakness")) || staff.hasPermission("sentinel.check") || allowed(staff,"admin")))))
                 staff.sendMessage(net.kyori.adventure.text.Component.text("Sentinel » "+line,review?
                     net.kyori.adventure.text.format.NamedTextColor.RED:net.kyori.adventure.text.format.NamedTextColor.AQUA)
                     .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/sentinel inspect "+p.getName())));
@@ -253,9 +256,22 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(s==Bukkit.getConsoleSender()) grim.receive(args);
             return true;
         }
+        if(sub.equals("check") && args.length==3) {
+            boolean active=admin || s.hasPermission("sentinel.check.weakness");
+            Player p=Bukkit.getPlayerExact(args[1]);
+            if(args[2].equalsIgnoreCase("weakness")) {
+                s.sendMessage(active?manualWeakness.start(s,p):"Requires sentinel.check.weakness.");
+                return true;
+            }
+            if(args[2].equalsIgnoreCase("stop") && p!=null && manualWeakness.running(p) && active) {
+                manualWeakness.end(p,"stopped by "+s.getName(),true);
+                s.sendMessage("Manual Weakness test stopped.");
+                return true;
+            }
+        }
         if(sub.equals("check") && (admin || s.hasPermission("sentinel.check"))) {
             if (args.length<2 || args.length>3) {
-                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|crystal|anchor|aim|all|stop]");
+                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|crystal|weakness|anchor|aim|all|stop]");
                 return true;
             }
             Player target=Bukkit.getPlayerExact(args[1]);
@@ -332,7 +348,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     for (String role : List.of("progress","review","admin"))
                         s.sendMessage(role+" "+getConfig().getStringList("roles."+role));
                     s.sendMessage(monitor.status());
-                    s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|crystal|anchor|aim|all|stop]");
+                    s.sendMessage("/sentinel status • flight <player> • check <player> [movement|combat|inventory|packets|crystal|weakness|anchor|aim|all|stop]");
                     s.sendMessage("GrimAC "+(Bukkit.getPluginManager().isPluginEnabled("GrimAC")?"installed":"absent")+" • /sentinel grim prepares routing");
                     s.sendMessage("Totems "+(totems.external()?"handled by TotemGuard":"active")+" • /sentinel check <player>");
                     s.sendMessage("/sentinel diagnose • connection • timeline • compare • falsepositive • report • compatibility • checks • totemresult");

@@ -19,6 +19,7 @@ final class Patterns implements Listener {
         final Accuracy.Sequence actions=new Accuracy.Sequence();
         int swaps, totemSlot=-1, lastCombat=-1, fights;
         Target last;
+        int from=-1,to=-1,swapTick,returnSlot=-1,breakTick;
         int lastReview=-1;
         int refillFight=-1;
         final Map<Integer,Integer> previousFight=new HashMap<>(), thisFight=new HashMap<>();
@@ -66,7 +67,7 @@ final class Patterns implements Listener {
         }
         return test(p,s,"MacroA",smallest.hashCode(),true,smallest);
     }
-    String anchor(Player p,int ticks){
+    String anchor(Player p,int ticks,int chargeGap){
         State s=state(p);
         int delay=gap(s,"anchor");
         int swaps=s.swaps;s.swaps=0;
@@ -74,19 +75,27 @@ final class Patterns implements Listener {
         if(delay<1)return result;
         String d=test(p,s,"AnchorD",ticks*1000+Math.min(999,delay),ticks<=5&&delay<=30,"cycle "+delay+"t, finish "+ticks+"t");
         String e=test(p,s,"AnchorE",swaps,swaps>=2 && swaps<=8 && delay<=30,swaps+" slot changes per cycle");
-        return result+d+e;
+        String f=test(p,s,"AnchorF",chargeGap,chargeGap>=0 && chargeGap<=1 && ticks<=4,
+            "charge to blast "+chargeGap+"t");
+        return result+d+e+f;
     }
     String crystal(Player p,Location at,double ms){
         State s=state(p);
         Target t=new Target(at.getWorld().getUID(),at.getBlockX(),at.getBlockY(),at.getBlockZ());
         boolean changed=s.last!=null && !s.last.equals(t) && s.last.world.equals(t.world);
         s.last=t;
+        int now=Bukkit.getCurrentTick();
+        int slot=p.getInventory().getHeldItemSlot();
+        s.returnSlot=s.to==slot && now-s.swapTick<=1 && p.getInventory().getItemInMainHand().getType().name().endsWith("_SWORD") ? s.from:-1;
+        s.breakTick=now;
         int delay=gap(s,"crystal");
         String result=sequence(p,s,"crystal");
         if(delay<1)return result;
         String d=test(p,s,"CrystalD",delay,delay<=8 && ms<=150,"break cycle "+delay+"t");
         String e=test(p,s,"CrystalE",changed?1:0,changed && delay<=5 && ms<=150,"rapid placement location changes");
-        return result+d+e;
+        int bucket=(int)Math.round(ms*10);
+        String f=test(p,s,"CrystalF",bucket,ms<=20 && delay<=10,"repeat "+bucket/10.0+"ms placement to hit");
+        return result+d+e+f;
     }
     String totem(Player p,int ticks,boolean fast){
         State s=state(p);
@@ -95,6 +104,9 @@ final class Patterns implements Listener {
         s.totemSlot=-1;
         String c=test(p,s,"AutoTotemC",source,fast && source>=0 && now-s.times.getOrDefault("click",now-100)<=ticks,"repeated source slot "+source);
         if(s.lastCombat<0 || now-s.lastCombat>200)return c;
+        if(!Bukkit.getPluginManager().isPluginEnabled("TotemGuard"))
+            c+=test(p,s,"AutoTotemG",source*100+ticks,fast && source>=9 && source<36 && now-s.times.getOrDefault("click",now-100)<=ticks,
+                "combat slot "+source+" refill "+ticks+"t");
         if(s.refillFight!=s.fights){
             s.previousFight.clear();s.previousFight.putAll(s.thisFight);s.thisFight.clear();
             s.refillFight=s.fights;
@@ -118,6 +130,13 @@ final class Patterns implements Listener {
         Player p=e.getPlayer();
         if(!app.analysis.healthy(p))return;
         State s=state(p);s.swaps++;
+        int now=Bukkit.getCurrentTick();
+        if(s.returnSlot>=0 && !app.manualWeakness.running(p)) {
+            int dt=now-s.breakTick;
+            emit(p,test(p,s,"CrystalG",dt,dt>=0 && dt<=1 && e.getNewSlot()==s.returnSlot,"return to prior slot in "+dt+"t"));
+        }
+        s.returnSlot=-1;
+        s.swapTick=now;s.from=e.getPreviousSlot();s.to=e.getNewSlot();
 
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
@@ -126,6 +145,11 @@ final class Patterns implements Listener {
            || e.getCurrentItem()==null || e.getCurrentItem().getType()!=Material.TOTEM_OF_UNDYING ||
            Bukkit.getPluginManager().isPluginEnabled("TotemGuard") || !app.analysis.healthy(p))return;
         State s=state(p);s.totemSlot=e.getSlot();gap(s,"click");
+    }
+    void refill(Player p,int slot,Material type) {
+        State s=state(p);
+        int dt=gap(s,"refill");
+        if(dt>0)emit(p,test(p,s,"AutoRefillB",Objects.hash(slot,type,dt),dt<=12,"repeated "+type+" refill slot "+slot+" after "+dt+"t"));
     }
     boolean mending(Player p){
         if(!app.enabled("AutoMend"))return false;
@@ -137,6 +161,11 @@ final class Patterns implements Listener {
     public void projectile(ProjectileLaunchEvent e){
         if(!(e.getEntity().getShooter() instanceof Player p) || !app.analysis.healthy(p))return;
         State s=state(p);
+        if(e.getEntity() instanceof ThrownPotion){
+            int since=Bukkit.getCurrentTick()-s.lastCombat;
+            if(s.lastCombat>=0 && since<=200)
+                emit(p,test(p,s,"AutoPotB",since,since>=0 && since<=3,"potion "+since+"t after damage"));
+        }
         if(e.getEntity() instanceof EnderPearl){
             int delay=Bukkit.getCurrentTick()-s.lastCombat;
             String note=sequence(p,s,"pearl");

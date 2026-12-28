@@ -12,9 +12,15 @@ public class CounterTest {
         w.select(7,2,true); assert w.consume(7,1)==-1;
         w.select(9,1,true); w.select(9,2,false); assert w.consume(9,2)==-1;
         UUID p = UUID.randomUUID(), other = UUID.randomUUID();
+        var punches=new PunchWindow();
+        for(int tick=0;tick<7;tick++) { assert !punches.punch(p,tick); assert !punches.punch(p,tick); }
+        assert punches.punch(p,19); assert !punches.punch(other,19);
+        for(int tick=20;tick<26;tick++) assert !punches.punch(other,tick);
+        assert !punches.punch(other,39); assert !punches.punch(other,40); 
         Anchor a = new Anchor(p,100,false,false);
         assert a.interact(other,true,0)==null;
         assert a.interact(p,false,1)==null;
+        assert a.interact(p,true,0,101).interact(p,false,1,102).chargedAt()==101;
         var b = a.interact(p,true,0);
         assert b.explosion(100)==null;
         assert b.interact(other,false,1)==null;

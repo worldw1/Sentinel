@@ -5,11 +5,17 @@ import java.util.UUID;
 final class Counter {
     enum Kind { ANCHOR1TICK, ANCHOR2TICK, ANCHOR3TICK, CRYSTAL, AUTOTOTEM }
 
-    record Anchor(UUID owner, int placed, boolean charging, boolean armed) {
+    record Anchor(UUID owner, int placed, boolean charging, boolean armed, int chargedAt) {
+        Anchor(UUID owner,int placed,boolean charging,boolean armed) {
+            this(owner,placed,charging,armed,placed);
+        }
         Anchor interact(UUID actor, boolean glowstone, int charges) {
+            return interact(actor,glowstone,charges,placed);
+        }
+        Anchor interact(UUID actor,boolean glowstone,int charges,int tick) {
             if (!owner.equals(actor)) return null;
-            if (glowstone && charges == 0) return new Anchor(owner, placed, true, false);
-            if (charging && charges > 0 && !glowstone) return new Anchor(owner, placed, true, true);
+            if (glowstone && charges == 0) return new Anchor(owner, placed, true, false,tick);
+            if (charging && charges > 0 && !glowstone) return new Anchor(owner, placed, true, true,chargedAt);
             return null;
         }
         Kind explosion(int now) {
