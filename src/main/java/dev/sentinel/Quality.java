@@ -57,7 +57,7 @@ final class Quality implements Listener {
         int now=Bukkit.getCurrentTick();
         UUID id=p.getUniqueId();
         if(!Objects.equals(pauses.put(id,now),now)) {
-            app.analysis.clear(id);
+            app.timing.invalidate(id);app.analysis.clear(id);
             app.weakness.discard(id);
             app.totems.discard(id);
         }
@@ -81,6 +81,10 @@ final class Quality implements Listener {
         if(n!=null && n.spike(p.getPing(),maxJitter))return "ping spike";
         if(n!=null && n.jitter()>maxJitter)return "jitter";
         return "";
+    }
+    String average(Player p){
+        var net=links.get(p.getUniqueId());
+        return net==null?"—":String.format(Locale.ROOT,"%.1f",net.pings.stream().mapToInt(x->x).average().orElse(0));
     }
     String describe(Player p){
         Accuracy.Network n=links.get(p.getUniqueId());

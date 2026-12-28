@@ -33,6 +33,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Monitor monitor=new Monitor(this);
     final ManualWeakness manualWeakness=new ManualWeakness(this);
     final AntiWeakness weakness = new AntiWeakness(this);
+    final TimingLab timing=new TimingLab(this);
     final Quality quality=new Quality(this);
     final Casebook cases=new Casebook(this);
     final TotemBridge tg=new TotemBridge(this);
@@ -61,7 +62,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
-        for(Listener listener:List.of(quality,tg,patterns,weakness,manualWeakness))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -73,6 +74,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
             quality.tick(tick);
+            timing.tick(tick);
             manualWeakness.tick(tick);
             tools.tick(tick);
             totems.tick(tick);
@@ -99,7 +101,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if (target < 1) throw new IllegalArgumentException();
             next.put(kind, target);
         }
-        monitor.configure();
+        monitor.configure();timing.reset();
         quality.configure();
         manualWeakness.reset();
         weakness.reset();
@@ -122,8 +124,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
-        if (e.canBuild() && e.getBlockPlaced().getBlockData() instanceof RespawnAnchor a && a.getCharges()==0)
+        if (e.canBuild() && e.getBlockPlaced().getBlockData() instanceof RespawnAnchor a && a.getCharges()==0) {
+            timing.anchorStart(e.getPlayer(),e.getBlockPlaced().getLocation());
             anchors.put(Pos.of(e.getBlockPlaced()), new Anchor(e.getPlayer().getUniqueId(), Bukkit.getCurrentTick(), false, false));
+        }
     }
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void broken(BlockBreakEvent e) { anchors.remove(Pos.of(e.getBlock())); }
@@ -133,6 +137,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Block b = e.getClickedBlock();
         if (e.getAction()!=Action.RIGHT_CLICK_BLOCK || b==null || e.useInteractedBlock()==Event.Result.DENY
                 || !(b.getBlockData() instanceof RespawnAnchor a)) return;
+        if(e.getMaterial()==Material.GLOWSTONE && a.getCharges()==0)timing.charge(e.getPlayer(),b.getLocation());
         anchors.computeIfPresent(Pos.of(b), (key, value) -> value.interact(e.getPlayer().getUniqueId(),
                 e.getMaterial()==Material.GLOWSTONE, a.getCharges(),Bukkit.getCurrentTick()));
     }
@@ -143,6 +148,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if (state==null || state.getType()!=Material.RESPAWN_ANCHOR) return;
         Anchor a = anchors.remove(Pos.of(state.getBlock()));
         if (a==null) return;
+        if(a.armed())timing.blast(Bukkit.getPlayer(a.owner()),state.getBlock().getLocation());
         Kind kind = a.explosion(Bukkit.getCurrentTick());
         analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
@@ -150,6 +156,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void crystal(EntityPlaceEvent e) {
         if (e.getEntity() instanceof EnderCrystal && e.getPlayer()!=null) {
+            timing.placement(e.getPlayer());
             directions.put(e.getEntity().getUniqueId(),e.getPlayer().getLocation().getYaw());
             crystals.put(e.getEntity().getUniqueId(), new Crystal(e.getPlayer().getUniqueId(), System.nanoTime()));
         }
@@ -170,8 +177,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
         UUID id = e.getEntity().getUniqueId();
         Hit h = hits.remove(id);
         Float yaw=directions.remove(id);
-        if (crystals.remove(id)!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
+        Crystal tracked=crystals.remove(id);
+        if (tracked!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
+            if(player!=null)timing.crystal(player,tracked.start(),h.nanos());
             if(player!=null && yaw!=null) analysis.crystal(player,e.getLocation(),h.nanos(),
                 limit,Math.abs(org.bukkit.Location.normalizeYaw(player.getLocation().getYaw()-yaw)));
         }
@@ -226,6 +235,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if(lower.contains("crystal")||lower.contains("anchor"))buckets.add("crystal");
         if(lower.contains("totem")||lower.contains("refill in"))buckets.add("totem");
         if(review){
+            timing.reviewed(p.getUniqueId());
             cases.review(p,detail);
             daily();
             buckets.add("reviews");
@@ -246,12 +256,19 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/sentinel inspect "+p.getName())));
         }
         if(review || detail.contains("Manual")) getLogger().info(line);
-        if(review)discord.send(route,p.getUniqueId(),line,data.getStringList(id+".history"),id+"/"+route+"/"+detail.split(" [|•] ")[0]);
+        if(review && discord.configured(route)){
+            String extended=line+timing.evidence(p,detail);
+            List<String> report=new ArrayList<>();
+            report.add(extended);
+            report.addAll(data.getStringList(id+".history"));
+            discord.send(route,p.getUniqueId(),extended,report,id+"/"+route+"/"+detail.split(" [|•] ")[0]);
+        }
     }
 
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(timing.command(s,sub,args))return true;
         if(cases.command(s,sub,args,admin))return true;
         if(tools.run(s,sub,args,admin))return true;
         if(sub.equals("grimflag")) {
@@ -273,7 +290,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         if(sub.equals("check") && (admin || s.hasPermission("sentinel.check"))) {
             if (args.length<2 || args.length>3) {
-                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|crystal|weakness|anchor|aim|all|stop]");
+                s.sendMessage("/sentinel check <player> [totem|movement|combat|inventory|packets|crystal|weakness|anchor|aim|all|ms|hotbar|refill|reaction|consistency|full|stop]");
                 return true;
             }
             Player target=Bukkit.getPlayerExact(args[1]);
@@ -359,6 +376,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");
                     s.sendMessage("Discord "+(discord.ready()?"configured":"off")+" • Save URL in plugins/Sentinel/webhook.txt");
+                    s.sendMessage("/sentinel ms <player> • live <player|stop> • check <player> full");
                     s.sendMessage("/sentinel reload • /sentinel test • /sentinel stats <player>");
                     if (s instanceof Player player) {
                         var menu = net.kyori.adventure.text.Component.empty();

@@ -3,6 +3,20 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        var series=new TimingSeries();
+        for(int i=1;i<=4;i++) {
+            boolean due=series.add(new TimingSeries.Point(i,i*10,1,i<4),20,3,80,10);
+            assert due==(i==3);
+            assert !series.add(new TimingSeries.Point(i,999,1,true),20,3,80,10);
+        }
+        var stats=series.stats();
+        assert stats.n()==4 && stats.fastest()==10 && stats.mean()==25 && stats.median()==25 && stats.matches()==3;
+        assert Math.abs(stats.spread()-Math.sqrt(125))<1e-8;
+        series.trim(21,20);assert series.stats().median()==30;
+        series.trim(24,20);assert series.stats()==null;
+        for(int i=0;i<5000;i++)assert !series.add(new TimingSeries.Point(i,i,i,true),6000,20,80,1200);
+        assert series.stats().n()==2048;
+        assert Calibration.check("CrystalK | timing").equals("CrystalK");
         precisionScenarios();
         var w = new WeaknessWindow();
         assert !w.trigger(1) && !w.trigger(1) && !w.trigger(202) && w.trigger(402);

@@ -81,7 +81,7 @@ final class Monitor implements Listener {
             Player p=Bukkit.getPlayer(entry.getKey());
             Watch w=entry.getValue();
             if(p!=null) sample(p,w);
-            if(p!=null && now-w.start<300) return false;
+            if(p!=null && now-w.start<(w.mode.equals("full")?1200:300)) return false;
             if(p!=null) finish(p,w);
             observed.remove(entry.getKey());
             return true;
@@ -141,18 +141,18 @@ final class Monitor implements Listener {
         else { w.air++; w.longest=Math.max(w.longest,++w.streak); }
     }
     private void finish(Player p,Watch w) {
-        String message="Manual "+w.mode+" • 300 ticks";
-        if(w.mode.equals("all") || w.mode.equals("movement"))
+        String message="Manual "+w.mode+" • "+(w.mode.equals("full")?1200:300)+" ticks";
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("movement"))
             message+=String.format(Locale.ROOT," | air %d, longest %dt, vertical %.2f to %.2f, horizontal %.1f",w.air,w.longest,w.fall,w.rise,w.travel);
-        if(w.mode.equals("all") || w.mode.equals("combat"))
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("combat"))
             message+=" | swings "+w.swings+", hits "+w.hits+plugin.combat.context(p);
-        if(w.mode.equals("all") || w.mode.equals("inventory"))
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("inventory"))
             message+=" | inventory clicks "+w.clicks+", slot changes "+w.swaps;
-        if(w.mode.equals("all") || w.mode.equals("crystal"))
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("crystal"))
             message+=" | crystals "+w.crystals+(w.crystals==0?"":String.format(Locale.ROOT," mean %.2f ms",w.crystalTotal/w.crystals));
-        if(w.mode.equals("all") || w.mode.equals("anchor"))
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("anchor"))
             message+=" | anchors "+w.anchors+(w.anchors==0?"":String.format(Locale.ROOT," mean %.2f ticks",w.anchorTotal/w.anchors));
-        if(w.mode.equals("all") || w.mode.equals("aim"))
+        if((w.mode.equals("all")||w.mode.equals("full")) || w.mode.equals("aim"))
             message+=String.format(Locale.ROOT," | turns %d mean %.1f° repeated %d",w.turns,w.rotation/Math.max(1,w.turns),w.repeat);
         message+=" | Grim flags "+(connected?Integer.toString(w.flags):"unavailable");
         if (!w.breakdown.isEmpty()) {
@@ -169,10 +169,10 @@ final class Monitor implements Listener {
             observed.remove(id);
             return watches.remove(id)==null?"No active sample.":"Sample stopped.";
         }
-        if(!List.of("movement","combat","inventory","packets","crystal","anchor","aim","all").contains(mode)) return "Choose movement, combat, inventory, packets, crystal, anchor, aim, all or stop.";
+        if(!List.of("movement","combat","inventory","packets","crystal","anchor","aim","all","full").contains(mode)) return "Choose movement, combat, inventory, packets, crystal, anchor, aim, all or stop.";
         if(watches.putIfAbsent(id,new Watch(mode,Bukkit.getCurrentTick()))!=null) return "Already sampling this player.";
         observed.add(id);
-        return "Sampling "+p.getName()+" • "+mode+" for 300 ticks. See staff chat or console.";
+        return "Sampling "+p.getName()+" • "+mode+" for "+(mode.equals("full")?1200:300)+" ticks. See staff chat or console.";
     }
     String progress(Player p) {
         FlightWindow w=windows.get(p.getUniqueId());
