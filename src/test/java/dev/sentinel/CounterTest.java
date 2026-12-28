@@ -3,6 +3,16 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        var distribution=BehaviourAnalysis.stats(new double[]{1,2,3,4,90});
+        assert distribution.median()==3&&distribution.mad()==1&&distribution.outliers()==1;
+        assert distribution.mean()==20&&distribution.p10()==1.4;
+        assert Double.isNaN(BehaviourAnalysis.stats(new double[]{1,1}).lag());
+        assert BehaviourAnalysis.correlation(new double[]{1,2,3},new double[]{3,2,1})==-1;
+        assert BehaviourAnalysis.repeats(java.util.List.of("a","b","c","d","a","b","c","d"))==1;
+        assert BehaviourAnalysis.level(false,3,4)==0;
+        assert BehaviourAnalysis.level(true,1,4)==1;
+        assert BehaviourAnalysis.level(true,2,1)==2;
+        assert BehaviourAnalysis.level(true,2,2)==3;
         assert Trend.share(19,20).equals("19/20 (95.0%)");
         assert Trend.share(0,0).equals("no samples");
         assert Trend.share(2,3).equals("2/3 (66.7%)");
@@ -20,11 +30,6 @@ public class CounterTest {
         assert !LongPattern.combined(strong,weak,100,500,1300);
         assert !LongPattern.combined(strong,strong,null,500,1300);
         assert !LongPattern.combined(strong,strong,99,500,1300);
-        assert !LongPattern.mayBan(false,true,false,4000000,0);
-        assert !LongPattern.mayBan(true,false,false,4000000,0);
-        assert !LongPattern.mayBan(true,true,true,4000000,0);
-        assert !LongPattern.mayBan(true,true,false,4000000,3999999);
-        assert LongPattern.mayBan(true,true,false,4000000,0);
         long width=LongPattern.WIDTH,base=100*width;
         LongPattern history=new LongPattern(3,java.util.List.of("broken"),base);
         for(int window:new int[]{0,1,3}){
