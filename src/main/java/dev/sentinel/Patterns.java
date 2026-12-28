@@ -16,6 +16,7 @@ final class Patterns implements Listener {
     private static final class State {
         final Map<String,Integer> times=new HashMap<>();
         final Map<String,Trend> trends=new TreeMap<>();
+        final CrystalCycles cycles=new CrystalCycles();
         final Accuracy.Sequence actions=new Accuracy.Sequence();
         int swaps, totemSlot=-1, lastCombat=-1, fights;
         Target last;
@@ -90,6 +91,13 @@ final class Patterns implements Listener {
         s.breakTick=now;
         int delay=gap(s,"crystal");
         String result=sequence(p,s,"crystal");
+        if(app.enabled("CrystalH") && !app.manualWeakness.running(p)) {
+            String joint=s.cycles.record(now,ms,app.analysis.span,app.analysis.min,app.analysis.percent,app.analysis.cooldown);
+            if(!joint.isEmpty() && result.isEmpty()) {
+                result=joint;
+                s.lastReview=now;
+            }
+        }
         if(delay<1)return result;
         String d=test(p,s,"CrystalD",delay,delay<=8 && ms<=150,"break cycle "+delay+"t");
         String e=test(p,s,"CrystalE",changed?1:0,changed && delay<=5 && ms<=150,"rapid placement location changes");
