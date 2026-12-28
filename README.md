@@ -1,4 +1,4 @@
-# Sentinel 1.7.0 · Paper 1.21.11
+# Sentinel 1.8.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -6,9 +6,32 @@
 ![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
-[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.8.0/Sentinel-1.8.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.8.0/Sentinel-1.8.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
+
+## 1.8.0 · Combat timing
+
+Use `/sentinel ms Alex` for ping, rolling average, jitter, TPS, MSPT and per-action timing with sample count, latest, mean, minimum, median and population standard deviation. Compare with the last available session saved at disconnect. Times measure server event intervals, not client reaction time. Network batching can produce tiny intervals. A low value alone cannot prove automation.
+
+- `/sentinel live Alex` updates the staff action bar every ten ticks. Use `/sentinel live stop` to exit. Both commands require admin, review or sentinel.check access.
+- `/sentinel check Alex full` runs passive timing and the existing all-category monitor for 1,200 ticks (60 seconds at 20 TPS). It never applies Weakness. Use `/sentinel check Alex stop` to end early.
+- Replace full with `ms`, `reaction`, `consistency`, `hotbar`, `refill`, `crystal` or `anchor` for a 300-tick sample. Reaction omits health and ordinary slot intervals. Consistency includes the strongest matching bucket. Passive sampling needs sentinel.check or admin. Results go to staff chat and console.
+
+| Check | Repeated event pattern |
+| --- | --- |
+| CrystalI / J / K | Own place to confirmed hit within 50 ms, previous self-break to next placement within 100 ms, or sword selection to hit and return within 100 ms per step |
+| AnchorH / I | Charge to confirmed blast within 100 ms, or recurring slot path with 2–6 switches in a cycle of at most 200 ms |
+| AutoTotemI / J | Observed inventory open to refill within 150 ms or totem click to refill within 75 ms. Refills are tick-sampled. Paper cannot observe every personal inventory opening. TotemGuard takes precedence. |
+| AutoGapB | Repeated apple start health at or below 12 HP, rounded to half a point and confirmed by consumption |
+| AutoPotC | Potion selection to throw and return to the previous slot within 100 ms per step |
+| AutoPearlB | Combat damage to pearl launch within 150 ms |
+| AutoMendB | XP throws within 200 ms while wearing damaged Mending armor |
+| AutoToolA | Selecting a preferred tool within 75 ms before damaging a block |
+
+New checks use 5 ms timing buckets where applicable. They require repeated qualifying samples (default 20 samples and 80% consistency). They defer scoring until the following tick, ignore duplicate samples per check per tick and suppress new timing reviews within 20 ticks of another review. Inventory and effect changes interrupt affected sequences. Use `/sentinel checks CrystalI off` to disable a check. Staff feedback via `/sentinel rate` and `/sentinel calibration` includes all twelve. No new packet, movement or enforcement rules.
+
+When Discord reviews are configured, the report includes UUID, connection context, timing summaries, recent actions and a suggested check. Keep the channel private. Optional `discord.attachments` adds evidence.txt and `discord.player-heads` requests avatars from mc-heads.net. Both are off by default. No live Discord delivery or server accuracy claim is implied by the offline tests.
 
 ## 1.7.0 · Precision update
 
@@ -29,7 +52,7 @@ CrystalH, AnchorG and AutoTotemH use the analysis window, minimum sample count, 
 
 1. Open `/sentinel gui` and click a visible online player. Hover over the books for up to ten review snapshots, including held items, ping, TPS and up to eight combat or slot events from the preceding 100 ticks. The papers show recent activity. Use `/sentinel timeline Alex` for the text version.
 2. Moderators or admins can dispute the latest activity with a second confirmation. If the latest event changes, check it again. This is a staff note, separate from calibration.
-3. Run `/sentinel rate Alex` for the latest review if it is one of the four new checks. Inspect the evidence, then use the displayed identifier in `/sentinel rate Alex <id> valid` or `/sentinel rate Alex <id> false`. Leave uncertain cases unlabeled. One vote per review, restricted to admins and sentinel.moderate. A newer review invalidates the prior identifier.
+3. Run `/sentinel rate Alex` for the latest review if it is one of the tracked checks. Inspect the evidence, then use the displayed identifier in `/sentinel rate Alex <id> valid` or `/sentinel rate Alex <id> false`. Leave uncertain cases unlabeled. One vote per review, restricted to admins and sentinel.moderate. A newer review invalidates the prior identifier.
 4. Run `/sentinel calibration` to see review totals, label counts and the confirmed proportion among staff-labeled reviews per new check. This does not measure missed cheats or the actual accuracy across all players. Labels never train a model or change punishments.
 
 **Validation.** Run `sh gradlew clean build` with JDK 21. The offline tests cover simulated variable timing, repeated cycles, encounter boundaries, layout changes, cooldowns and decay. Before production, test ordinary and rapid swaps, unstable ping, protected crystals, Grim routing and the staff permission boundaries on a real server. Keep the prior JAR and a backup of plugins/Sentinel for rollback.
@@ -76,14 +99,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.7.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.8.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.7.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.7.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.8.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.8.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.7.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.8.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
