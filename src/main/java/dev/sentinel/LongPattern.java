@@ -36,9 +36,6 @@ final class LongPattern {
         if(signature>0&&signature<=slots)row[signature]++;
     }
     void prune(long now){bins.headMap(now/WIDTH-11).clear();bins.tailMap(now/WIDTH+1).clear();}
-    static boolean mayBan(boolean enabled,boolean onlineMode,boolean exempt,long now,long last){
-        return enabled&&onlineMode&&!exempt&&now-last>=3600000L;
-    }
     static boolean combined(Result a,Result b,Integer crystal,Integer anchor,int tick){
         return a.strong()&&b.strong()&&crystal!=null&&anchor!=null&&
             tick-crystal>=0&&tick-crystal<=1200&&tick-anchor>=0&&tick-anchor<=1200;

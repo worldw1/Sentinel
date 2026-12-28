@@ -14,8 +14,7 @@ final class SessionReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Long> restricted=new HashMap<>();
-    private int min,percent,rate,minutes;
-    private boolean bans;
+    private int min,percent,rate;
     private static final class State {
         final Set<String> changed=new HashSet<>();
         final BurstWindow zero=new BurstWindow(),anchorZero=new BurstWindow();
@@ -52,8 +51,6 @@ final class SessionReview implements Listener {
         min=Math.clamp(c.getInt("long-review.minimum",15),10,200);
         percent=Math.clamp(c.getInt("long-review.percent",95),85,100);
         rate=Math.clamp(c.getInt("long-review.placements",20),12,60);
-        minutes=Math.clamp(c.getInt("long-review.ban-minutes",15),1,60);
-        bans=c.getBoolean("long-review.auto-tempban",false);
     }
     private State get(Player p){
         if(p==null||p.isDead()||!app.analysis.healthy(p)||app.manualWeakness.running(p))return null;
@@ -97,15 +94,6 @@ final class SessionReview implements Listener {
         var anchor=key.equals("AnchorLong")?r:second;
         var crystal=key.equals("CrystalZero")?r:second;
         alert(p,s,"CombinedMacro","anchor "+anchor.signature()+"t "+anchor.summary()+" • crystal <1 ms "+crystal.summary()+" • both bursts within 1200t");
-        if(!LongPattern.mayBan(bans,Bukkit.getOnlineMode(),p.isOp()||p.hasPermission("sentinel.exempt.auto"),
-            now,app.data.getLong(path(p,"lastBan"))))return;
-        app.data.set(path(p,"lastBan"),now);app.dirty=true;
-        UUID id=p.getUniqueId();
-        Bukkit.getScheduler().runTask(app,()->{
-            if(!bans||!app.enabled("CombinedMacro")||!p.isOnline()||p.isOp()||p.hasPermission("sentinel.exempt.auto")||states.get(id)!=s||get(p)==null)return;
-            app.notice(p,"CombinedMacro • temporary ban requested for "+minutes+" minutes",true);
-            p.ban("Repeated combat automation signals. Contact staff for review.",java.time.Duration.ofMinutes(minutes),"Sentinel",true);
-        });
     }
     void burst(Player p,String key){
         State s=get(p);if(s!=null)s.bursts.put(key,Bukkit.getCurrentTick());
