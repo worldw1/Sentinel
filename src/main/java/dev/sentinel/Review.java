@@ -10,6 +10,11 @@ final class Review {
     static int current(int count, long last, long now, int minutes) {
         return minutes > 0 && last > 0 && now-last >= minutes*60_000L ? 0 : count;
     }
+    static int decay(int count,long last,long now,int minutes) {
+        if(count<=0 || minutes<=0 || last<=0 || now<=last)return count;
+        long periods=(now-last)/(minutes*60_000L);
+        return count >> Math.min(31L,periods);
+    }
     static final Pattern ALERT = Pattern.compile("([0-9]+:[0-9]+) +\\[alert\\]");
     static List<String> routes(List<String> actions) {
         List<String> result = new ArrayList<>();
