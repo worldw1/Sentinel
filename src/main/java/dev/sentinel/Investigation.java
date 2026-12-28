@@ -33,6 +33,9 @@ final class Investigation implements Listener {
         float progress;
         int start;
         Material block,tool;
+        int lastSelect,consumeStart;
+        Material consuming;
+        boolean selected;
         final Deque<Integer> criticals=new ArrayDeque<>();
         final Deque<Integer> misses=new ArrayDeque<>();
     }
@@ -110,7 +113,8 @@ final class Investigation implements Listener {
             s.criticals.add(crit?1:0);s.misses.add(intersects?0:1);
         }
         row(p,"geometry","ray",String.format(Locale.ROOT,"nearest %.2fm range %.2fm current ray=%s critical=%s fall=%.2f",
-            nearest,limit,intersects,crit,p.getFallDistance()),nearest);
+            nearest,limit,intersects,crit,p.getFallDistance())+" • "+(app.analysis.healthy(p)?
+            app.diagnostics.rewind.describe(p,victim,origin,look,limit):"rewind paused"),nearest);
         row(p,"hit",gap?"acquire":same?"track":"switch",String.format(Locale.ROOT,
             "%s eye error %.1f° distance %.2fm cooldown %.2f %s sprint=%s shield=%s",gap?"acquire":same?"track":"switch",error,
             eye.distance(victim.getEyeLocation()),p.getAttackCooldown(),p.getInventory().getItemInMainHand().getType(),p.isSprinting(),victim.isBlocking()),error);
@@ -155,9 +159,28 @@ final class Investigation implements Listener {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void swap(PlayerSwapHandItemsEvent e){event(e.getPlayer(),"inventory","hand swap");}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void select(PlayerItemHeldEvent e){event(e.getPlayer(),"inventory","hotbar "+e.getPreviousSlot()+" to "+e.getNewSlot());}
+    public void select(PlayerItemHeldEvent e){
+        State s=state(e.getPlayer());s.selected=true;s.lastSelect=Bukkit.getCurrentTick();s.consuming=null;
+        event(e.getPlayer(),"inventory","hotbar "+e.getPreviousSlot()+" to "+e.getNewSlot());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void food(PlayerItemConsumeEvent e){event(e.getPlayer(),"inventory","consumed "+e.getItem().getType());}
+    public void use(PlayerInteractEvent e){
+        if(!e.getAction().isRightClick()||e.getItem()==null)return;
+        Material m=e.getItem().getType();
+        if(!m.isEdible()&&m!=Material.POTION&&m!=Material.MILK_BUCKET)return;
+        State s=state(e.getPlayer());s.consuming=m;s.consumeStart=Bukkit.getCurrentTick();
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void food(PlayerItemConsumeEvent e){
+        State s=state(e.getPlayer());int ticks=Bukkit.getCurrentTick()-s.consumeStart;
+        String label=s.consuming==e.getItem().getType()&&ticks>=0&&ticks<=80?" last use to finish "+ticks+"t":" unpaired";
+        event(e.getPlayer(),"inventory","consumed "+e.getItem().getType()+label);s.consuming=null;
+    }
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void equip(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent e){
+        State s=state(e.getPlayer());int ticks=Bukkit.getCurrentTick()-s.lastSelect;
+        event(e.getPlayer(),"inventory","equipment "+e.getSlotType()+" to "+e.getNewItem().getType()+
+            (s.selected&&ticks>=0&&ticks<=40?" after selection "+ticks+"t":""));
+    }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void pop(EntityResurrectEvent e){if(e.getEntity() instanceof Player p&&e.getHand()!=null)event(p,"totem","activation "+e.getHand());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
@@ -180,7 +203,7 @@ final class Investigation implements Listener {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){
         State s=states.get(e.getPlayer().getUniqueId());
-        if(s!=null){archive(e.getPlayer(),s);s.mining=null;s.criticals.clear();s.misses.clear();s.lastHit=null;s.signals.clear();s.pairs.clear();}
+        if(s!=null){archive(e.getPlayer(),s);s.consuming=null;s.selected=false;s.mining=null;s.criticals.clear();s.misses.clear();s.lastHit=null;s.signals.clear();s.pairs.clear();}
         event(e.getPlayer(),"movement","teleport "+e.getCause());
     }
     private void archive(Player p,State s){
@@ -274,7 +297,7 @@ final class Investigation implements Listener {
             else sender.sendMessage("Need "+minimum+" eligible gaps. No timing conclusion.");
         }
         if(sub.equals("mining"))sender.sendMessage("Early estimates "+rows.stream().filter(r->r.healthy&&r.action.equals("early")).count()+" • check effects, mining plugins and tick batching");
-        if(sub.equals("reach")||sub.equals("combat"))sender.sendMessage("Recent eligible hits since reset "+s.misses.size()+" • current ray misses "+Collections.frequency(s.misses,1)+" • criticals "+Collections.frequency(s.criticals,1)+" • no lag rewind, verify in Grim");
+        if(sub.equals("reach")||sub.equals("combat"))sender.sendMessage("Recent eligible hits since reset "+s.misses.size()+" • current ray misses "+Collections.frequency(s.misses,1)+" • criticals "+Collections.frequency(s.criticals,1)+" • rewind shown separately, verify in Grim");
         if(sub.equals("rotation")||sub.equals("aim")){
             sender.sendMessage("Target switches "+rows.stream().filter(r->r.action.equals("switch")).count()+" • same-target pairs "+s.pairs.size());
             if(s.pairs.size()>=minimum){

@@ -16,9 +16,11 @@ final class Diagnostics implements Listener {
     private final Map<UUID,Air> air=new HashMap<>();
     private final Map<UUID,Integer> reviewed=new HashMap<>();
     private Runnable detach;
+    final Rewind rewind=new Rewind();
     private static final class Air {
         int grace,tick,streak,peak,count;
         Vector delta;
+        int sweeps,clipped,steps;double maxClip;
         double error,input; boolean ground;
         Air(){grace=Bukkit.getCurrentTick()+40;}
     }
@@ -30,6 +32,7 @@ final class Diagnostics implements Listener {
             catch(RuntimeException|LinkageError ex){app.getLogger().warning("Packet bridge unavailable: "+ex);}
         }
         Bukkit.getOnlinePlayers().forEach(this::reset);
+        Bukkit.getScheduler().runTaskTimer(app,rewind::sample,1,1);
         if(detach!=null)Bukkit.getScheduler().runTaskTimer(app,this::evaluate,20,20);
     }
     void stop(){
@@ -37,12 +40,13 @@ final class Diagnostics implements Listener {
         if(detach!=null)try{detach.run();}catch(RuntimeException|LinkageError ex){app.getLogger().warning("Packet bridge shutdown: "+ex);}
     }
     private void reset(Player p){
+        rewind.clear(p.getUniqueId());
         if(detach!=null)traces.put(p.getUniqueId(),new Trace());
         air.put(p.getUniqueId(),new Air());
     }
     @EventHandler public void join(PlayerJoinEvent e){reset(e.getPlayer());}
     @EventHandler public void quit(PlayerQuitEvent e){
-        UUID id=e.getPlayer().getUniqueId();air.remove(id);reviewed.remove(id);traces.remove(id);
+        UUID id=e.getPlayer().getUniqueId();rewind.clear(id);air.remove(id);reviewed.remove(id);traces.remove(id);
     }
     @EventHandler public void teleport(PlayerTeleportEvent e){reset(e.getPlayer());}
     @EventHandler public void spawn(PlayerRespawnEvent e){reset(e.getPlayer());}
@@ -66,7 +70,18 @@ final class Diagnostics implements Listener {
         }
         Vector d=e.getTo().toVector().subtract(e.getFrom().toVector());
         boolean grounded=p.isOnGround();
-        if(d.lengthSquared()>4||!clear(e.getFrom(),d,grounded)){
+        if(d.lengthSquared()>4){a.delta=null;a.streak=0;return;}
+        if(app.getConfig().getBoolean("diagnostics.collision",true)){
+            var path=Collision.sweep(p,e.getFrom(),d,grounded||a.ground);
+            if(path!=null){
+                a.sweeps++;
+                if(path.stepped())a.steps++;
+                if(path.difference()>.035){
+                    a.clipped++;a.maxClip=Math.max(a.maxClip,path.difference());
+                }
+            }
+        }
+        if(!clear(e.getFrom(),d,grounded)){
             a.delta=null;a.streak=0;return;
         }
         Vector v=a.delta;
@@ -132,6 +147,7 @@ final class Diagnostics implements Listener {
     void show(CommandSender s,Player p,String sub,boolean detail){
         if(sub.equals("movement")){
             Air a=air.get(p.getUniqueId());
+            if(a!=null)s.sendMessage("Block sweeps "+a.sweeps+" • steps "+a.steps+" • clipped "+a.clipped+" • largest difference "+BehaviourAnalysis.num(a.maxClip)+"m");
             if(a!=null)s.sendMessage(String.format(Locale.ROOT,"Travel • samples=%d last residual=%.3f blocks input fit error=%.3f peak consecutive deviations=%d • context only",a.count,a.error,a.input,a.peak));
             return;
         }
