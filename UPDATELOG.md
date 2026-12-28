@@ -1,3 +1,9 @@
+## 1.9.4
+
+- Staff alerts now include current and average ping, jitter, last tick duration, TPS and timing quality. Anchor, crystal, refill, burst and long-term reviews show measured rates or sample counts where available.
+- Updated staff and setup guides by worldw1 explain all recent checks, sample interpretation, automatic temporary bans and rollback. [Download the guides](https://worldw1.github.io/Sentinel/#guides).
+- Paper 1.21.11 and Java 21. Detection thresholds and enforcement defaults are unchanged. Automatic bans remain off by default.
+
 ## 1.9.3
 
 - Added rolling combat profiles, a 32-event staff timeline and new FastPlace, CrystalZero, AnchorLong, SafeAnchor, JumpReset and CombinedMacro review signals.
