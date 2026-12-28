@@ -18,6 +18,7 @@ final class Panel implements Listener {
         final Map<Integer,String> names=new HashMap<>();
         final Inventory inventory=Bukkit.createInventory(this,54,Component.text("Sentinel • Staff dashboard"));
         int tab,page;
+        UUID target; String evidence;
         public Inventory getInventory(){return inventory;}
     }
     static boolean isPanel(InventoryView view){return view.getTopInventory().getHolder() instanceof View;}
@@ -36,7 +37,7 @@ final class Panel implements Listener {
         List<String> rows=new ArrayList<>();
         if(tab==0)for(Player online:Bukkit.getOnlinePlayers()){
             if(!p.canSee(online))continue;
-            rows.add(online.getName()+" | "+online.getPing()+"ms | "+app.analysis.summary(online.getUniqueId())+" | Click for inspection");
+            rows.add(online.getName()+" | "+online.getPing()+"ms | "+app.analysis.summary(online.getUniqueId())+" | Click for profile");
         }
         else if(tab==7)rows.add("Configuration | Click for /sentinel setup");
         else if(tab==8)rows.add(String.format(Locale.ROOT,"TPS %.1f | %.1f ms per tick | %d online",Bukkit.getTPS()[0],Bukkit.getAverageTickTime(),Bukkit.getOnlinePlayers().size()));
@@ -56,6 +57,27 @@ final class Panel implements Listener {
         if(rows.size()>(page+1)*36)v.inventory.setItem(53,item(Material.ARROW,"Next","",false));
         p.openInventory(v.inventory);
     }
+    private void profile(Player staff,Player target,boolean confirm) {
+        View v=new View();
+        v.target=target.getUniqueId();
+        String id=v.target.toString();
+        v.evidence=app.data.getStringList(id+".history").stream().findFirst().orElse("");
+        v.inventory.setItem(0,item(Material.ARROW,"Back to players","",true));
+        v.inventory.setItem(4,item(Material.PLAYER_HEAD,target.getName(),app.quality.describe(target)+" | "+app.analysis.summary(v.target),true));
+        var snapshots=app.data.getStringList(id+".snapshots");
+        for(int i=0;i<Math.min(10,snapshots.size());i++)
+            v.inventory.setItem(9+i,item(Material.WRITABLE_BOOK,"Review "+(i+1),snapshots.get(i),false));
+        var rows=app.data.getStringList(id+".history");
+        for(int i=0;i<Math.min(18,rows.size());i++)
+            v.inventory.setItem(27+i,item(Material.PAPER,"Recent event "+(i+1),rows.get(i),false));
+        v.inventory.setItem(47,item(Material.SPYGLASS,"Inspect in chat","",true));
+        if(!v.evidence.isEmpty() && (app.allowed(staff,"admin")||staff.hasPermission("sentinel.moderate"))) {
+            v.page=confirm?1:0;
+            v.inventory.setItem(51,item(confirm?Material.RED_DYE:Material.ORANGE_DYE,
+                confirm?"Confirm possible false positive":"Dispute latest event",v.evidence,true));
+        }
+        staff.openInventory(v.inventory);
+    }
     @EventHandler public void click(InventoryClickEvent event){
         if(!(event.getView().getTopInventory().getHolder() instanceof View v))return;
         event.setCancelled(true);
@@ -63,8 +85,21 @@ final class Panel implements Listener {
         int slot=event.getRawSlot();if(slot<0 || slot>=54)return;
         Bukkit.getScheduler().runTask(app,()->{
             if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder()!=v)return;
+            if(!app.allowed(p,"admin")&&!app.allowed(p,"review")&&!app.allowed(p,"progress")){p.closeInventory();return;}
+            if(v.target!=null) {
+                Player target=Bukkit.getPlayer(v.target);
+                if(slot==0 || target==null || !p.canSee(target)){show(p,0,0);return;}
+                if(slot==47){p.closeInventory();p.performCommand("sentinel inspect "+target.getName());}
+                if(slot==51 && v.inventory.getItem(slot)!=null && (app.allowed(p,"admin")||p.hasPermission("sentinel.moderate"))){
+                    String latest=app.data.getStringList(v.target+".history").stream().findFirst().orElse("");
+                    if(!latest.equals(v.evidence)){p.sendMessage("Evidence changed. Check the latest event.");profile(p,target,false);}
+                    else if(v.page==0)profile(p,target,true);
+                    else {p.closeInventory();p.performCommand("sentinel falsepositive "+target.getName()+" dashboard review");}
+                }
+                return;
+            }
             if(slot<9)show(p,slot,0);
-            else if(v.names.containsKey(slot)){p.closeInventory();p.performCommand("sentinel inspect "+v.names.get(slot));}
+            else if(v.names.containsKey(slot)){Player target=Bukkit.getPlayerExact(v.names.get(slot));if(target!=null && p.canSee(target))profile(p,target,false);}
             else if(v.tab==7 && slot==9){p.closeInventory();p.performCommand("sentinel setup");}
             else if(slot==49 || ((slot==45||slot==53)&&v.inventory.getItem(slot)!=null))
                 show(p,v.tab,v.page+(slot==45?-1:slot==53?1:0));
