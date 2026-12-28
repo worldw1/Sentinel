@@ -3,7 +3,7 @@ package dev.sentinel;
 import java.util.*;
 
 final class Calibration {
-    static final List<String> TRACKED=List.of("CrystalH","AnchorG","AntiWeaknessB","AutoTotemH","CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI","AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA");
+    static final List<String> TRACKED=List.of("CrystalH","AnchorG","AntiWeaknessB","AutoTotemH","CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI","AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA","CrystalBurst","AnchorBurst","DoubleHand","ClosePlace");
     static String check(String detail) {
         if (detail.startsWith("Grim") || detail.startsWith("Manual")) return "";
         for (String name:TRACKED)

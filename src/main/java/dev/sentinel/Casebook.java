@@ -13,12 +13,12 @@ final class Casebook {
     static final List<String> checks=List.of("ANCHOR1TICK","ANCHOR2TICK","ANCHOR3TICK","AnchorConsistency",
         "AnchorD","AnchorE","CrystalA","CrystalB","CrystalC","CrystalD","CrystalE","AutoTotem","AutoTotemB",
         "AutoTotemC","AutoTotemD","AutoTotemF","AutoRefill","AutoXP","AutoPot","AutoGap","AutoMend","AutoPearl",
-        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness","AnchorG","CrystalH","AntiWeaknessB","AutoTotemH","CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI","AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA");
+        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness","AnchorG","CrystalH","AntiWeaknessB","AutoTotemH","CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI","AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA","CrystalBurst","AnchorBurst","DoubleHand","ClosePlace");
     Casebook(Sentinel app){this.app=app;}
     private String family(String detail){
         String key=detail.toLowerCase(Locale.ROOT);
         if(key.startsWith("grim")||key.startsWith("airborne"))return "Grim";
-        if(key.contains("totem"))return "Totem";
+        if(key.contains("totem")||key.startsWith("doublehand"))return "Totem";
         if(key.contains("anchor"))return "Anchor";
         if(key.contains("crystal"))return "Crystal";
         return "Items";
