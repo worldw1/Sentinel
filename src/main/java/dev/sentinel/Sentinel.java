@@ -27,7 +27,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Map<Kind,Integer> targets = new EnumMap<>(Kind.class);
     final YamlConfiguration data = new YamlConfiguration();
     private final Discord discord = new Discord(getLogger());
-    private final Totems totems = new Totems(this);
+    final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
@@ -191,7 +191,9 @@ public final class Sentinel extends JavaPlugin implements Listener {
         return s.isOp() || getConfig().getStringList("roles."+role).stream().anyMatch(s::hasPermission);
     }
     private int count(String key) {
-        return Review.current(data.getInt(key),data.getLong(key+"-last"),System.currentTimeMillis(),getConfig().getInt("idle-minutes"));
+        long now=System.currentTimeMillis(), last=data.getLong(key+"-last");
+        int raw=Review.current(data.getInt(key),last,now,getConfig().getInt("idle-minutes"));
+        return Review.decay(raw,last,now,getConfig().getInt("decay-minutes",15));
     }
     void flag(UUID id, Kind kind, String details,String pattern) {
         Player p = Bukkit.getPlayer(id);
