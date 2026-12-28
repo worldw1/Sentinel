@@ -1,5 +1,5 @@
 plugins { id 'java' }
-version = '1.5.0'
+version = '1.6.0'
 repositories {
     exclusiveContent {
         forRepository { maven { url = uri("https://api.modrinth.com/maven") } }

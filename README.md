@@ -1,4 +1,4 @@
-# Sentinel 1.5.0 · Paper 1.21.11
+# Sentinel 1.6.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -6,7 +6,31 @@
 ![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
-[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/Sentinel-1.5.0.jar) · [IntelliJ source ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/Sentinel-1.5.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/) · [Browse Java](src/main/java/dev/sentinel)
+[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.6.0/Sentinel-1.6.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.6.0/Sentinel-1.6.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+
+## 1.6.0 pattern checks
+
+Use `/sentinel checks` to inspect switches, `/sentinel diagnose Alex` for sample context and `/sentinel timeline Alex` for recorded evidence. Pattern samples reset on join, teleport and action bursts. Repeated patterns use the configured minimum sample and consistency thresholds. Correlated alerts are weak evidence on their own.
+
+| Check | Repeated behavior |
+| --- | --- |
+| CrystalF | Closely spaced crystal cycles with matching placement-to-hit timing rounded to 0.1 ms |
+| CrystalG | A quick sword selection and a return to the previous slot within one tick after a confirmed own-crystal break |
+| AnchorF | Charge to detonation within one tick on short anchor cycles |
+| AutoTotemG | Matching inventory source and refill timing in combat without TotemGuard |
+| AutoRefillB | Same hotbar destination, material and interval after verified refills |
+| AutoPotB | Matching throw delay within three ticks of combat damage |
+
+## Manual Weakness check
+
+Use a controlled survival arena with a volunteer. Weakness changes combat and crystals can damage players and terrain. This test does not place crystals or protect anyone from explosions. It works independently of the optional automatic probe.
+
+1. As an admin or with `sentinel.check.weakness`, run `/sentinel check Alex weakness`. The passive check permission alone cannot apply effects.
+2. Weakness I runs for 100 ticks. Stop early with `/sentinel check Alex stop`. Each target has a 1,200-tick cooldown. Existing Strength or Weakness blocks the test. Poor connection quality, teleport, death, disconnect or reload interrupt it.
+3. Sentinel requests one manual AntiWeakness review at most. Eight empty-hand attack attempts on distinct ticks against the same crystal within 20 ticks trigger review. Paper pre-attack events measure attempts, even when damage fails. A different crystal starts a new series. Alternatively, switch from a non-sword to a sword, attack a crystal in the same or next tick and cause that crystal to explode in the attack tick. The crystal may belong to another player.
+4. Compare with a slow swap, an already selected sword, attacks on different crystals and protected areas. Review the evidence with `/sentinel inspect Alex`. Legitimate players can trigger both signals. No alert is inconclusive. No automatic punishment is attached to this check. Grim remains responsible for movement, reach and packet validation.
+
+Use `/sentinel checks AntiWeakness off` to disable manual and automatic AntiWeakness checks. Live integration testing is pending.
 
 ## AntiWeakness · 1.5.0
 
@@ -23,31 +47,17 @@ Two CrystalA flags on different ticks within 200 ticks schedule Weakness I for 4
 
 Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode never applies a potion. With existing Weakness, compare manual swaps at 0, 1 and 2 ticks. Only the first two should alert. Verify no review with Strength, a cancelled attack or another player's crystal. Then enable active mode and confirm the effect, cooldown and staff routing. Live integration remains unverified.
 
-## Verify the 1.5.0 downloads
-
-Save [SHA256SUMS](https://github.com/worldw1/Sentinel/releases/download/v1.5.0/SHA256SUMS) beside the JAR and the IntelliJ source ZIP linked above. GitHub's automatically generated source archives have different contents.
-
-From that folder, run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Expect `OK` for both files. If you downloaded only the JAR, use the single-file check below and compare the full result with the JAR line in SHA256SUMS.
-
-| Platform | JAR only |
-| --- | --- |
-| macOS | `shasum -a 256 Sentinel-1.5.0.jar` |
-| Linux | `sha256sum Sentinel-1.5.0.jar` |
-| Windows PowerShell | `Get-FileHash Sentinel-1.5.0.jar -Algorithm SHA256` |
-
-Ignore uppercase versus lowercase. If any digit differs, stop before installing and download the file again from the [1.5.0 release](https://github.com/worldw1/Sentinel/releases/tag/v1.5.0).
-
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.5.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.6.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.5.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.5.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.6.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.6.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.5.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.6.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
