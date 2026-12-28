@@ -3,6 +3,29 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        var strong=new LongPattern.Result(60,60,1,3,3);
+        var weak=new LongPattern.Result(60,40,1,2,3);
+        assert LongPattern.combined(strong,strong,100,500,1300);
+        assert !LongPattern.combined(strong,weak,100,500,1300);
+        assert !LongPattern.combined(strong,strong,null,500,1300);
+        assert !LongPattern.combined(strong,strong,99,500,1300);
+        assert !LongPattern.mayBan(false,true,false,4000000,0);
+        assert !LongPattern.mayBan(true,false,false,4000000,0);
+        assert !LongPattern.mayBan(true,true,true,4000000,0);
+        assert !LongPattern.mayBan(true,true,false,4000000,3999999);
+        assert LongPattern.mayBan(true,true,false,4000000,0);
+        long width=LongPattern.WIDTH,base=100*width;
+        LongPattern history=new LongPattern(3,java.util.List.of("broken"),base);
+        for(int window:new int[]{0,1,3}){
+            long time=base+window*width;
+            for(int i=0;i<20;i++)history.add(time,i==0?0:2);
+            history=new LongPattern(3,history.save(),time);
+            assert history.result(time,15,95).strong()==(window==3);
+            assert !history.result(time,15,96).strong();
+        }
+        assert history.result(base+3*width,15,95).signature()==2;
+        assert history.result(base+15*width,15,95).total()==0;
+        assert UpdateFeed.newer("1.9.2","1.9.3");
         assert UpdateFeed.newer("1.9.0","1.9.2");
         assert UpdateFeed.newer("1.9.1","1.9.2");
         assert !UpdateFeed.newer("1.9.2","1.9.2");
