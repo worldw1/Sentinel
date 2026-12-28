@@ -236,6 +236,12 @@ The placement tick counts as tick one. The same player must place an empty ancho
 
 Crystal timing runs from the placement event to a direct attack by the same player on the same entity. The crystal must explode on the attack tick. This measures server processing time. Packet batching, lag and tick boundaries can make human inputs look very fast. Neither 0.0001 ms nor the 5 ms starting threshold proves automation. Review repeated patterns alongside gameplay evidence.
 
+### Handling false positives
+
+Never punish a player based on a single timing alert. Check their ping and server TPS with `/sentinel connection Alex`, then use `/sentinel timeline Alex` to compare the alert with recent combat and earlier flags. Replace Alex with the player's name.
+
+If the evidence is unclear, keep observing. For example, if a fast crystal break coincided with a lag spike, check whether the pattern repeats once the connection stabilizes. Use a manual check when appropriate. Moderators can record a suspected false positive with `/sentinel falsepositive Alex lag spike during crystal break`.
+
 ## Staff roles
 
 | Access | Default permission | Receives |
