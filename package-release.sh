@@ -10,6 +10,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/$base"
 cp -R src gradle gradlew gradlew.bat build.gradle settings.gradle LICENSE COVERAGE.md README.md index.html UPDATELOG.md package-release.sh "$tmp/$base/"
+for guide in worldw1-Sentinel-{Staff,Setup}-"$version".pdf; do
+  cp "$guide" "$tmp/$base/"
+done
 (cd "$tmp" && zip -qr "$out/$base-source.zip" "$base")
 awk 'NR==1 {next} /^## / {exit} {print}' UPDATELOG.md > "$out/NOTES.md"
 grep -q '[^[:space:]]' "$out/NOTES.md"

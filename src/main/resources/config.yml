@@ -67,3 +67,10 @@ investigation:
   window-seconds: 120
   minimum: 20
   lines: 6
+
+# Requires a compatible GrimAC build for packet traces. Restart to change the listener.
+diagnostics:
+  packets: true
+  air: true # open air and level ground
+  reviews: false # experimental packet patterns, no punishments
+  collision: true # swept block shape diagnostics, review only

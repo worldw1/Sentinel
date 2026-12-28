@@ -2,7 +2,56 @@ package dev.sentinel;
 import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
+    private static Trace stream(String actions,int frames,int ms){
+        Trace t=new Trace();
+        for(int i=1;i<=frames;i++){
+            long now=(long)i*ms*1000000;
+            for(int j=0;j<actions.length();j++)t.action(actions.charAt(j),j,false,now);
+            t.action('T',0,false,now);
+        }
+        return t;
+    }
+    private static void diagnostics(){
+        long end=12000000000L;
+        Trace normal=stream("MWA",240,50);
+        assert normal.summary(end).review().isEmpty();
+        assert normal.clicks(end).contains("packets/s 20 ");
+        assert normal.clicks(end).contains("median 50.0ms");
+        assert stream("AAP",240,50).summary(end).review().startsWith("Multiple");
+        assert stream("AP",240,50).summary(end).review().startsWith("Repeated attack");
+        assert stream("PP",240,50).summary(end).review().startsWith("Repeated placement");
+        assert stream("AC",240,50).summary(end).review().startsWith("Inventory");
+        assert stream("!",240,50).summary(end).review().startsWith("Invalid");
+        assert stream("M",240,40).summary(9600000000L).review().startsWith("High");
+        assert stream("A",100,40).summary(4000000000L).review().isEmpty();
+        Trace busy=stream("AA",500,50);
+        assert busy.frames.size()==240&&busy.attacks.size()==256;
+        assert busy.summary(26000000000L).review().isEmpty();
+        busy.action('T',0,false,27000000000L);
+        assert busy.frames.size()==1;
+        Trace blocked=new Trace();
+        for(int i=1;i<=240;i++){
+            long now=i*50000000L;
+            blocked.action('A',1,false,now);blocked.action('A',2,true,now);
+            blocked.action('T',0,false,now);
+        }
+        assert blocked.summary(end).review().isEmpty()&&blocked.frames.getLast().hits()==1;
+        for(int i=0;i<200;i++)blocked.ping(i,0);
+        assert blocked.pending.size()==128;
+        blocked.pong(0,1);
+        assert blocked.unmatched==1;
+        for(int i=100;i<200;i++)blocked.pong(i,50000000);
+        assert blocked.latency.size()==64&&blocked.latency.getLast()==50;
+        assert Trace.valid(1,2,3,360,90)&&!Trace.valid(1,2,3,0,91);
+        assert !Trace.valid(Double.NaN,0,0,0,0);
+        assert !Physics.predict(0,0,0,0,-.0784,.026,false,.13,0,1,0).outside();
+        assert Physics.predict(0,-.5,0,0,0,0,false,.13,0,1,0).outside();
+        var walk=Physics.predict(0,0,.1,0,0,.1846,true,.13,0,1,0);
+        assert !walk.outside()&&walk.inputError()<1e-6;
+        assert Physics.predict(0,0,0,1,0,0,true,.13,0,0,0).outside();
+    }
     public static void main(String[] args) {
+        diagnostics();
         var distribution=BehaviourAnalysis.stats(new double[]{1,2,3,4,90});
         assert distribution.median()==3&&distribution.mad()==1&&distribution.outliers()==1;
         assert distribution.mean()==20&&distribution.p10()==1.4;
