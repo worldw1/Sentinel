@@ -1,3 +1,10 @@
+## 1.9.3
+
+- Added rolling combat profiles, a 32-event staff timeline and new FastPlace, CrystalZero, AnchorLong, SafeAnchor, JumpReset and CombinedMacro review signals.
+- Try `/sentinel profile Alex` and `/sentinel replay Alex`. Grim knockback reports are context only. Placements are server events, not physical clicks.
+- New enforcement is off by default. Admins can restrict crystal and anchor placements for 60 seconds after review. Read the README and validate on staging before changing long-review settings.
+- Paper 1.21.11, Java 21. By worldw1. [Operator guides](https://worldw1.github.io/Sentinel/#guides)
+
 ## 1.9.2
 
 - Added CrystalBurst, AnchorBurst, ClosePlace and DoubleHand staff reviews. Each requires two separate bursts. These checks do not cancel actions or punish.

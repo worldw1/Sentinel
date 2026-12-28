@@ -1,4 +1,4 @@
-# Sentinel 1.9.2 · Paper 1.21.11
+# Sentinel 1.9.3 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -7,6 +7,29 @@
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+
+## Long-term review in 1.9.3
+
+Sentinel observes eligible Survival players without requiring a manual watch. Use **/sentinel profile Alex** for per-player totals and **/sentinel replay Alex** for the last 32 session events in server tick order. Both require sentinel.check or admin. The replay is a text timeline. It includes inventory and totem context, crystal base angle and distance from the server view, and Grim knockback or velocity signals when the bridge is connected. View angle is descriptive only. Disconnects, teleports and death clear the timeline.
+
+| Signal | What the server observed |
+| --- | --- |
+| FastPlace | At least 20 successful block or crystal placements in a rolling second, observed three times at least 20 ticks apart and at most 100 ticks apart. Counts include ordinary building. No physical CPS or client attribution is available. |
+| CrystalZero | Own placement to confirmed hit below 1 ms. Two bursts of four qualifying ticks in 40 ticks each can trigger early review. Batching is possible. |
+| AnchorLong | The same inclusive 1, 2 or 3 tick duration dominates completed owner sequences over time. Two bursts of three sub-ms cycles in 60 ticks each can prompt early review. |
+| SafeAnchor | The same player placed a neighboring block between anchor placement and blast in a cycle of at most five inclusive ticks. This does not establish protection or automation. |
+| JumpReset | A jump within one tick of a PvP hit, among observed jumps within 12 ticks after damage. Skilled manual play can match this. Grim handles actual knockback verdicts. |
+| CombinedMacro | Both long anchor and sub-ms crystal patterns plus both CrystalBurst and AnchorBurst reviews within the last 1,200 ticks in the same session. |
+
+Long checks use at most one observation per type per tick. Each player has up to 12 five-minute UTC buckets per type in counts.yml. Old samples are ignored after the window rolls forward, including across reconnects. Old rows may remain on disk until rewritten. Each strong bucket needs at least 15 observations with 95% qualifying by default. Three strong buckets with the same signature must span at least three bucket boundaries. FastPlace, AnchorLong and CrystalZero also have the early review paths described above. Check for lag, repeated building, ordinary hotkeys and player footage.
+
+### Enforcement and rollback
+
+Use **/sentinel restrict Alex confirm** as admin after reviewing evidence to pause new crystal and anchor placements for 60 seconds. **/sentinel release Alex** clears it early. The restriction does not block existing explosions or other combat. Check the player name first.
+
+The new checks default to review only. For testing, edit long-review in config.yml and run /sentinel reload. The settings minimum (10–200), percent (85–100) and placements (12–60) control sensitivity. Use /sentinel checks FastPlace off to disable an individual check. Test with fast legitimate players and lag first. Compare profile counts with actual clips across multiple fights.
+
+Only long-review.auto-tempban set to true permits a CombinedMacro temporary profile ban, default 15 minutes (1–60). This requires online mode. Operators and sentinel.exempt.auto are exempt. There is a one-hour per-player cooldown. No single timing, jump, placement or Grim alert can trigger this policy alone. Keep it disabled until validated. To roll back, disable it, reload and use the server’s pardon command for any incorrect bans.
 
 ## Combat burst reviews in 1.9.2
 
@@ -156,14 +179,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.9.2.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.9.3.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.9.2-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.2** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.9.3-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.3** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.2.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.3.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
