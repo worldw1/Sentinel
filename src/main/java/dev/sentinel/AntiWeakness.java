@@ -15,6 +15,10 @@ final class AntiWeakness implements Listener {
     private final Map<UUID,WeaknessWindow> windows = new HashMap<>();
     AntiWeakness(Sentinel app) { this.app = app; }
     void reset() { windows.clear(); }
+    void discard(UUID id) {
+        WeaknessWindow state=windows.get(id);
+        if(state!=null)state.discardEvidence();
+    }
     private boolean eligible(Player p) {
         return !app.manualWeakness.running(p) && app.enabled("AntiWeakness") && app.analysis.healthy(p)
             && !p.hasPotionEffect(PotionEffectType.STRENGTH);
@@ -53,8 +57,9 @@ final class AntiWeakness implements Listener {
         int gap = state == null ? -1 : state.consume(tick, p.getInventory().getHeldItemSlot());
         if (!eligible(p)) return;
         if (p.hasPotionEffect(PotionEffectType.WEAKNESS)) {
-            if (gap >= 0 && sword(p.getInventory().getItemInMainHand()))
-                app.notice(p, "AntiWeakness | sword swap to crystal break "+gap+"t under Weakness | manual swaps possible", true);
+            if (gap >= 0 && sword(p.getInventory().getItemInMainHand()) && app.enabled("AntiWeaknessB")
+                    && state.repeated(tick))
+                app.notice(p,"AntiWeaknessB | 3 rapid sword swaps to crystal breaks in 200t | last "+gap+"t | manual swaps possible",true);
             return;
         }
         if (!crystalA || !app.getConfig().getBoolean("anti-weakness.active", false)) return;
