@@ -33,6 +33,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Monitor monitor=new Monitor(this);
     final ManualWeakness manualWeakness=new ManualWeakness(this);
     final AntiWeakness weakness = new AntiWeakness(this);
+    private final ServerServices services=new ServerServices(this);
+    Path runningJar(){return getFile().toPath();}
     final TimingLab timing=new TimingLab(this);
     final Quality quality=new Quality(this);
     final Casebook cases=new Casebook(this);
@@ -107,6 +109,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         weakness.reset();
         analysis.configure();
         discord.configure(getDataFolder().toPath(),getConfig());
+        services.start();
         limit = ms;
         targets.putAll(next);
     }
@@ -120,7 +123,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
+    public void onDisable() { services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -235,6 +238,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if(lower.contains("crystal")||lower.contains("anchor"))buckets.add("crystal");
         if(lower.contains("totem")||lower.contains("refill in"))buckets.add("totem");
         if(review){
+            services.review();
             timing.reviewed(p.getUniqueId());
             cases.review(p,detail);
             daily();
@@ -268,6 +272,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(services.command(s,sub,args,admin))return true;
         if(timing.command(s,sub,args))return true;
         if(cases.command(s,sub,args,admin))return true;
         if(tools.run(s,sub,args,admin))return true;
@@ -376,6 +381,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");
                     s.sendMessage("Discord "+(discord.ready()?"configured":"off")+" • Save URL in plugins/Sentinel/webhook.txt");
+                    s.sendMessage("/sentinel updates • /sentinel partners • check <player> network|explosives|consumables|swapback");
                     s.sendMessage("/sentinel ms <player> • live <player|stop> • check <player> full");
                     s.sendMessage("/sentinel reload • /sentinel test • /sentinel stats <player>");
                     if (s instanceof Player player) {

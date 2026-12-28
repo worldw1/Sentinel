@@ -22,15 +22,29 @@ final class TimingSeries {
         while(!values.isEmpty() && now-values.peekFirst().tick>=span)drop();
     }
     boolean add(Point p,int span,int min,int percent,int cooldown) {
+        return insert(p,span,min,percent,cooldown,false);
+    }
+    boolean addSustained(Point p,int span,int min,int percent,int cooldown) {
+        return insert(p,span,min,percent,cooldown,true);
+    }
+    private boolean insert(Point p,int span,int min,int percent,int cooldown,boolean gate) {
         trim(p.tick,span);
         if(!Double.isFinite(p.value)||p.value<0 || (!values.isEmpty() && values.peekLast().tick==p.tick))return false;
         if(values.size()>=2048)drop();
         values.addLast(p);
         int same=p.qualifies?hits.merge(p.key,1,Integer::sum):0;
-        if(values.size()<min || same*100<percent*values.size()
+        if(values.size()<min || same*100<percent*values.size() || (gate && !sustained(p,Math.min(100,span/2)))
             || (alerted!=null && p.tick-alerted<cooldown))return false;
         alerted=p.tick;
         return true;
+    }
+    boolean sustained(Point current,int separation) {
+        int early=0,recent=0;
+        for(Point p:values)if(p.qualifies && p.key==current.key) {
+            if(current.tick-p.tick>=separation)early++;
+            else recent++;
+        }
+        return early>=2 && recent>=2;
     }
     Double last(){return values.isEmpty()?null:values.getLast().value;}
     Stats stats() {

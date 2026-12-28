@@ -17,6 +17,15 @@ public class CounterTest {
         for(int i=0;i<5000;i++)assert !series.add(new TimingSeries.Point(i,i,i,true),6000,20,80,1200);
         assert series.stats().n()==2048;
         assert Calibration.check("CrystalK | timing").equals("CrystalK");
+        var sustained=new TimingSeries();
+        for(int tick=1;tick<=20;tick++)assert !sustained.addSustained(new TimingSeries.Point(tick,5,1,true),600,20,80,100);
+        assert !sustained.addSustained(new TimingSeries.Point(150,5,1,true),600,20,80,100);
+        assert sustained.addSustained(new TimingSeries.Point(151,5,1,true),600,20,80,100);
+        assert !sustained.addSustained(new TimingSeries.Point(152,5,1,true),600,20,80,100);
+        assert UpdateFeed.newer("1.9.0","1.10.0");
+        assert !UpdateFeed.newer("1.9.0","1.9.0") && !UpdateFeed.newer("1.9.0","2.0.0");
+        assert !UpdateFeed.newer("1.9.0","1.8.9");
+        try {UpdateFeed.version("1.9.1-beta");throw new AssertionError();}catch(IllegalArgumentException expected){}
         precisionScenarios();
         var w = new WeaknessWindow();
         assert !w.trigger(1) && !w.trigger(1) && !w.trigger(202) && w.trigger(402);

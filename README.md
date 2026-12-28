@@ -1,4 +1,4 @@
-# Sentinel 1.8.0 · Paper 1.21.11
+# Sentinel 1.9.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -6,9 +6,38 @@
 ![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
-[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.8.0/Sentinel-1.8.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.8.0/Sentinel-1.8.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+[Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
+
+## 1.9.0 · Evidence and update controls
+
+Install the [latest release](https://github.com/worldw1/Sentinel/releases/latest) manually once on Paper 1.21.11 with Java 21. Back up your server first. All outbound services introduced in 1.9.0 are disabled by default.
+
+### Staff tools
+
+Use `/sentinel check Alex network` for 300 ticks of ping, TPS, MSPT and the fraction of samples in which timing was paused. Replace network with `explosives` for combined anchor and crystal observations, `swapback` for sword and potion return patterns, or `consumables` for apples, potions, pearls and Mending XP. These are passive and use the existing staff check permission. No damage or inventory changes.
+
+The 1.8 timing engine now requires at least two qualifying observations in the most recent 100 ticks and two matching earlier observations within the analysis window before it can request review. For short windows the separation is half the window. This supplements the minimum count and consistency threshold. An isolated burst will not satisfy this gate. Older detectors remain independent. Grim retains movement, reach, knockback and packet validation.
+
+### Automatic updates for server owners
+
+In plugins/Sentinel/config.yml set `updates.enabled: true` inside the existing updates section (the nested YAML key is `enabled`). Restart or run `/sentinel reload`. Use `/sentinel updates` for status or `sentinel updates check` in the server console to check now.
+
+- Checks start after one minute and repeat every 360 minutes by default. Configure `updates.interval-minutes` from 30 to 1440.
+- The updater contacts GitHub over HTTPS for the latest stable worldw1/Sentinel release. It accepts only newer same-major x.y.z releases with the expected file name, SHA-256 from the GitHub API, size under 8 MiB, matching plugin identity and Paper API target. This trusts the GitHub release publisher. The digest is not an independent publisher signature.
+- A verified JAR is staged in Paper's configured update directory. Restart Paper normally to install. No hot swap, automatic restart, downgrade or overwrite of an existing staged Sentinel JAR. Check pending files before restarting. To opt out, set enabled to false, reload and remove any pending Sentinel update manually. For rollback, stop the server, restore the backup and keep automatic updates disabled.
+- GitHub rate limits, blocked outbound HTTPS, an incompatible build or unavailable metadata can delay an update. Operators can still install manually.
+
+### Optional partner heartbeat
+
+Leave `partners.enabled` false unless you choose to share server information. The dashboard operator provides an HTTPS URL ending in /api/report and a per-server write token. Save that token alone in plugins/Sentinel/partner-token.txt, never in this repository. Set `partners.endpoint`, `partners.name`, optionally `partners.public-address` and finally `partners.enabled` in config.yml. Reload and check `/sentinel partners` for HTTP 204.
+
+Reports start after 200 ticks and repeat every 6,000 ticks. They include display name, optional public join address, version, running JAR SHA-256, TPS and aggregate reviews since startup. No raw logs, player data or automatic address discovery. As with any HTTPS connection, the receiving host can see the connection source IP. The included private collector retains reports for seven days. Stop reporting by disabling the setting and reloading. Ask the operator to revoke and erase your registration. A different fingerprint may reflect server remapping. A matching self-report cannot rule out modifications.
+
+### Publishing a new release
+
+After reviewing changes, the repository owner can prepend a new `## 1.9.1` style heading and notes to UPDATELOG.md and push that change to main. Use a new, higher version. The owner-only release workflow tests and packages that commit and attaches the JAR, IntelliJ project and SHA256SUMS. A failed build or repeated version does not publish. Use the latest release for current binaries. Historical root artifacts are snapshots. The update log controls Gradle and the packaged plugin version. Website text and examples are maintained separately.
 
 ## 1.8.0 · Combat timing
 
@@ -99,14 +128,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.8.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.9.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.8.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.8.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.9.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.8.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
