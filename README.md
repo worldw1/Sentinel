@@ -8,7 +8,7 @@
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
-## Staff and server guides
+## Staff and server guides by worldw1
 
 | Guide | Contents | Download |
 | --- | --- | --- |
