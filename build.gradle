@@ -1,5 +1,11 @@
 plugins { id 'java' }
-version = '1.8.0'
+def releaseHeading = file('UPDATELOG.md').readLines('UTF-8').first()
+if (!(releaseHeading ==~ /## [0-9]+[.][0-9]+[.][0-9]+/)) throw new GradleException('Expected ## x.y.z in UPDATELOG.md')
+version = releaseHeading.substring(3)
+processResources {
+    inputs.property('sentinelVersion', project.version)
+    filesMatching('plugin.yml') { expand(sentinelVersion: project.version) }
+}
 repositories {
     exclusiveContent {
         forRepository { maven { url = uri("https://api.modrinth.com/maven") } }
