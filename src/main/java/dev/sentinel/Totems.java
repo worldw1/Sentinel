@@ -43,6 +43,7 @@ final class Totems implements Listener {
         if (slot==null || p.getInventory().getItem(slot).getType()!=Material.TOTEM_OF_UNDYING) return;
         UUID id = p.getUniqueId();
         boolean manual = watching.remove(id)!=null;
+        plugin.timing.pop(p);
         Pop previous = pending.put(id,new Pop(Bukkit.getCurrentTick(),slot,manual,plugin.analysis.healthy(p)?layout(p):0));
         if (previous!=null && previous.manual()) plugin.report(p,"Manual check interrupted by another pop");
     }
@@ -77,6 +78,7 @@ final class Totems implements Listener {
                 if (pop.manual()) plugin.report(p,"Manual check • no same-hand refill within 40 ticks");
                 return true;
             }
+            plugin.timing.refill(p);
             String result=(pop.manual()?"Manual • ":"")+pop.hand()+" refill in "+dt+" ticks";
             boolean fast=Review.fast(dt,plugin.getConfig().getInt("totem-ticks",2),p.getPing(),Bukkit.getTPS()[0]);
             String pattern=plugin.analysis.totem(p,dt,fast);

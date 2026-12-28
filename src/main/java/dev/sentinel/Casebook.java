@@ -13,7 +13,7 @@ final class Casebook {
     static final List<String> checks=List.of("ANCHOR1TICK","ANCHOR2TICK","ANCHOR3TICK","AnchorConsistency",
         "AnchorD","AnchorE","CrystalA","CrystalB","CrystalC","CrystalD","CrystalE","AutoTotem","AutoTotemB",
         "AutoTotemC","AutoTotemD","AutoTotemF","AutoRefill","AutoXP","AutoPot","AutoGap","AutoMend","AutoPearl",
-        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness","AnchorG","CrystalH","AntiWeaknessB","AutoTotemH");
+        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness","AnchorG","CrystalH","AntiWeaknessB","AutoTotemH","CrystalI","CrystalJ","CrystalK","AnchorH","AnchorI","AutoTotemI","AutoTotemJ","AutoGapB","AutoPotC","AutoPearlB","AutoMendB","AutoToolA");
     Casebook(Sentinel app){this.app=app;}
     private String family(String detail){
         String key=detail.toLowerCase(Locale.ROOT);

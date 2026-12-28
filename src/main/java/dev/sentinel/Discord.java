@@ -41,6 +41,7 @@ final class Discord {
             else logger.warning("Invalid webhook for "+route);
         }
     }
+    boolean configured(String route){return routes.containsKey(route)||ready();}
     boolean ready(){return routes.containsKey("default");}
     boolean send(String message){return send("default",null,message,List.of(),"");}
     boolean send(String route,UUID id,String message,List<String> history,String key){
