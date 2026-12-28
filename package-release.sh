@@ -9,7 +9,7 @@ cp "build/libs/$base.jar" "$out/"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/$base"
-cp -R src gradle gradlew gradlew.bat build.gradle settings.gradle LICENSE README.md index.html UPDATELOG.md package-release.sh "$tmp/$base/"
+cp -R src gradle gradlew gradlew.bat build.gradle settings.gradle LICENSE COVERAGE.md README.md index.html UPDATELOG.md package-release.sh "$tmp/$base/"
 (cd "$tmp" && zip -qr "$out/$base-source.zip" "$base")
 awk 'NR==1 {next} /^## / {exit} {print}' UPDATELOG.md > "$out/NOTES.md"
 grep -q '[^[:space:]]' "$out/NOTES.md"

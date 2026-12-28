@@ -1,0 +1,307 @@
+# Sentinel 2.0 coverage by worldw1
+
+Paper 1.21.11. Implemented means an event or measurement is recorded. Heuristic means repeated evidence can request review. Partial means only context or a separate validator is available. Unsupported means Sentinel lacks the required data. A check cannot identify a client by name.
+
+## Mechanic reference
+
+Each section gives ordinary play, potential abuse and common confounders. The validation column describes what a complete check would require. Partial rows only have the section’s contextual evidence. Paper and Grim retain responsibility for native rules and prediction.
+
+### Crystals
+
+Crosshair correction and chains can resemble autocrystal. Review paper placement, support, hits and explosion. Consider custom blocks, packet grouping.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Crystal placing | Valid support block, placement geometry and entity collision | Implemented event record
+Crystal breaking | Existing crystal, valid target and server interaction | Implemented event record
+Fast placing | Legal interaction and placement progression | Heuristic
+Fast breaking | Legal entity interaction and destruction state | Heuristic
+Double placing | Individual placement validity and event ordering | Partial
+Double breaking | Crystal existence and destruction consistency | Partial
+Crystal chaining | Explosion and placement state transitions | Partial
+Crystal stacking | Entity state and placement geometry | Partial
+Crystal predicting | Server-observable target and interaction history | Partial
+Crystal aiming | Interaction geometry and rotation observations | Partial
+Crystal face placing | Valid placement face and block support | Partial
+Crystal surround | Block placement and surrounding geometry | Partial
+Crystal bombing | Explosion and placement event correlation | Partial
+Crystal trading | Both players' accepted actions and damage | Partial
+Crystal trapping | Block geometry and player collision | Partial
+Crystal mining | Mining progression and block state | Partial
+Crystal damage calculation | Armour, enchantments, resistance and exposure | Partial
+Self-damage management | Server-calculated explosion damage | Partial
+Crystal obstruction | Block collision and line-of-sight state | Partial
+Crystal range | Server-side interaction distance | Partial
+Crystal timing | Action validity and game timing | Heuristic
+
+### Totems
+
+Manual refill after a pop can resemble autototem. Review resurrection, inventory clicks and hand states. Consider pre-held spare, TotemGuard.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Totem popping | Server-confirmed totem activation | Implemented event record
+Totem swapping | Inventory and offhand transitions | Heuristic
+Instant retotem | Validity of inventory state transitions | Partial
+AutoTotem | Repeated automated swap behaviour | Heuristic
+Totem counting | No reliable server-only detection in general | Unsupported as a detector
+Offhand swapping | Server-confirmed item state | Implemented event record
+Totem chain | Correlate consecutive activations | Partial
+Totem desync | Compare authoritative inventory states | Partial
+AntiTotem | Validate actual combat and inventory state | Partial
+Inventory refilling | Validate available items and slot transitions | Partial
+Totem prediction | Analyse observable swap patterns, not presumed client intent | Unsupported as a detector
+
+### Anchors
+
+Rapid hotkey cycles can resemble anchor macro. Review placement, charge attempt and blast. Consider shared anchors, tick boundaries.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Anchor placing | Block placement validity | Implemented event record
+Anchor charging | Charge-state progression | Implemented event record
+Anchor exploding | Valid explosion conditions | Implemented event record
+Anchor chaining | State and event correlation | Partial
+Anchor bombing | Placement and explosion history | Partial
+Anchor trapping | Collision and block geometry | Partial
+Anchor swapping | Inventory state validation | Partial
+Anchor predicting | Repeated action-pattern analysis | Partial
+Anchor baiting | No direct cheat inference; record interaction history | Unsupported as a detector
+Anchor damage | Server-side damage calculation | Partial
+Anchor mining | Block-breaking progression | Partial
+Dual anchoring | Correlate both combat sequences | Partial
+Triple swapping | Validate each inventory transition | Partial
+Safe anchoring | Validate explosion and damage state | Heuristic
+Air placing | Validate placement rules for the current game version | Partial
+
+### Pearls
+
+Escape or pursuit can resemble autopearl. Review launch, impact and teleport cause. Consider teleport plugins, collision.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Pearling | Projectile creation and launch state | Implemented event record
+Pearl trajectory | Server-side projectile simulation | Partial
+Pearl catching | Projectile collision and teleport state | Partial
+Pearl escaping | Position and teleport validation | Partial
+Pearl chasing | Movement and projectile history | Partial
+Pearl predicting | Behavioural analysis only | Partial
+Pearl cooldown | Server-side cooldown validation where applicable | Partial
+Pearl damage | Server-confirmed damage | Partial
+Pearl clipping | Collision and teleport validation | Partial
+Pearl desync | Authoritative projectile and player position | Partial
+
+### Movement
+
+Skilled movement and sprint resets can resemble movement modification. Review sampled movement, velocity and grim if connected. Consider effects, vehicles, server corrections.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+W-tapping | Movement history; do not flag legitimate technique | Partial
+S-tapping | Movement history | Partial
+Sprint resetting | Sprint-state transitions | Partial
+Strafing | Direction and movement prediction | Partial
+Circle strafing | Movement trajectory | Partial
+Counter-strafing | Acceleration and direction changes | Partial
+Jump resetting | Jump and velocity history | Heuristic
+Knockback management | Expected versus observed velocity | Partial
+Hole movement | Collision-aware movement prediction | Partial
+Hole escaping | Movement and block geometry | Partial
+Surrounding | Block placement history | Partial
+Anti-surround | Block interaction history | Partial
+Burrowing | Collision validation | Partial
+Web escaping | Movement under cobweb constraints | Partial
+Elytra movement | Elytra physics | Partial
+Boat movement | Vehicle physics | Partial
+Water movement | Fluid physics | Partial
+Step movement | Collision and elevation | Partial
+Sprinting | Sprint state and movement constraints | Partial
+Jumping | Gravity and jump progression | Partial
+Reverse movement | Direction and acceleration | Partial
+Fall damage avoidance | Fall state and damage validation | Unsupported as a detector
+
+### Inventory
+
+Hotkeys and quick transfers can resemble inventory automation. Review slot, click, held item and consumption events. Consider custom menus and cancelled clicks.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Hotbar swapping | Selected-slot state | Implemented event record
+Offhand swapping | Server-confirmed inventory changes | Implemented event record
+Silent switching | Compare action state with server-held item | Partial
+Fast swapping | Legal state transitions and timing | Partial
+AutoSwap | Repeated swap/action correlations | Partial
+AutoRefill | Item availability and slot transitions | Heuristic
+AutoArmor | Armour slot changes | Partial
+AutoTool | Held-item and block-breaking correlation | Heuristic
+InventoryMove | Version- and server-specific inventory movement rules | Heuristic
+Inventory crafting | Crafting state validation | Unsupported as a detector
+Dropping items | Item entity and inventory consistency | Partial
+Chest stealing | Container interaction validation | Partial
+AutoEat | Food consumption and item-use progression | Partial
+AutoPotion | Potion use and projectile validation | Heuristic
+AutoWeapon | Weapon selection and attack correlation | Partial
+FastUse | Item-use restrictions | Partial
+FastPlace | Block placement restrictions | Partial
+FastMine | Block-breaking progression | Partial
+Inventory desync | Server-authoritative slot comparison | Unsupported as a detector
+Invalid slot switching | Protocol and inventory-state validation | Unsupported as a detector
+
+### Combat
+
+Manual tracking and combos can resemble aim or attack assistance. Review pre-attack, damage, view angle and projectiles. Consider target height, strafing and lag.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Sword attacking | Attack validity and cooldown | Partial
+Axe attacking | Attack validity and cooldown | Partial
+Shield blocking | Shield state and damage events | Partial
+Shield breaking | Weapon and shield state | Unsupported as a detector
+Critical hits | Actual critical-hit conditions | Partial
+Sprint attacks | Sprint and attack state | Partial
+Knockback | Expected velocity and observed movement | Partial
+Combos | Attack and movement history | Partial
+Strafing | Movement trajectory | Partial
+W-tapping | Sprint state transitions | Partial
+S-tapping | Movement and sprint state | Partial
+Block hitting | Blocking and attack event correlation | Partial
+Projectile combat | Projectile trajectory and collision | Partial
+Bow aiming | Rotation and projectile observations | Partial
+Crossbow combat | Loading and firing state | Unsupported as a detector
+Mace combat | Fall distance and attack conditions | Partial
+Elytra combat | Elytra movement and attack conditions | Partial
+Trident combat | Item use and projectile state | Partial
+
+### Environment
+
+Terrain and item use can resemble automated utility use. Review block changes, projectile and final damage context. Consider other players, plugin effects.
+
+Mechanic | Validation needed | Coverage
+---|---|---
+Cobweb placement | Block placement validity | Partial
+Lava placement | Placement and fluid state | Unsupported as a detector
+Water placement | Placement and fluid state | Unsupported as a detector
+Flint and steel | Item-use validation | Unsupported as a detector
+TNT | Entity and explosion state | Partial
+TNT minecart | Vehicle and explosion state | Partial
+Chorus fruit | Teleport and item-use state | Partial
+Golden apples | Consumption and effects | Partial
+Enchanted golden apples | Item and effect state | Partial
+Potions | Effect and item-use state | Partial
+Strength | Damage modifiers | Partial
+Speed | Movement effect modifiers | Partial
+Fire resistance | Damage calculations | Unsupported as a detector
+Slow falling | Gravity and fall calculations | Partial
+Resistance | Damage calculations | Partial
+Armour durability | Equipment state | Unsupported as a detector
+Blast protection | Explosion damage calculation | Unsupported as a detector
+Terrain manipulation | Block changes and interactions | Partial
+
+## Module reference
+
+Module | Evidence required | Current status and limit
+---|---|---
+AutoCrystal | Repeated suspicious placement/break sequences and server-state validation | Heuristic, repeated event patterns only
+CrystalAura | Combat sequence correlation and interaction consistency | Heuristic, repeated event patterns only
+MultiCrystal | Multiple entity interactions and placement validity | Partial, event context only
+AutoAnchor | Anchor state and interaction validation | Heuristic, repeated event patterns only
+AnchorAura | Repeated automated anchor sequences | Heuristic, repeated event patterns only
+AutoTotem | Repeated inventory transitions and state consistency | Heuristic, repeated event patterns only
+AntiTotem | Examine actual server-authoritative combat outcomes | Partial, event context only
+CrystalPredict | Repeated prediction-like interactions, supporting evidence only | Partial, event context only
+AutoPlace | Placement timing and legality | Heuristic, repeated event patterns only
+AutoBreak | Entity destruction and interaction validation | Heuristic, repeated event patterns only
+CrystalMacro | Repeated action sequences | Heuristic, repeated event patterns only
+AutoTrap | Block placement and geometry validation | Partial, event context only
+AutoSurround | Placement timing and block state | Partial, event context only
+AutoCity | Mining progression and target block selection | Partial, event context only
+AutoMine | Block-breaking progression | Partial, event context only
+AutoWeb | Block placement and interaction history | Partial, event context only
+AutoObsidian | Block placement and item availability | Partial, event context only
+KillAura | Attack validity, target changes and combat correlation | Partial, event context only
+AimAssist | Rotation and target acquisition analysis | Partial, event context only
+TriggerBot | Target visibility, attack timing and interaction history | Partial, event context only
+Reach | Server-authoritative attack distance | Partial, event context only
+Hitbox | Server-side entity geometry | Partial, event context only
+AutoClicker | Click intervals, burst statistics and attack validation | Partial, event context only
+MultiAura | Multiple-target attack validity | Partial, event context only
+Criticals | Critical-hit conditions | Partial, event context only
+Velocity | Expected versus observed movement | Partial, event context only
+AntiKnockback | Repeated unexplained velocity deviations | Partial, event context only
+Backtrack | Historical entity-state and attack validity | Partial, event context only
+AimLock | Rotation-target correlation | Partial, event context only
+SilentAim | Server-observable attack and targeting consistency, with limited confidence | Partial, event context only
+AutoWeapon | Weapon state and attack correlation | Partial, event context only
+AutoBlock | Shield and blocking state | Partial, event context only
+FastAttack | Server combat restrictions | Partial, event context only
+ProjectileAim | Projectile trajectory and rotation observations | Partial, event context only
+BowAim | Aim and projectile patterns | Partial, event context only
+Speed | Movement prediction residuals | Partial, requires external movement validation
+Fly | Gravity and movement-state validation | Partial, requires external movement validation
+AirJump | Jump-state and vertical movement validation | Partial, requires external movement validation
+NoFall | Fall and damage-state consistency | Partial, requires external movement validation
+LongJump | Movement and acceleration validation | Partial, requires external movement validation
+HighJump | Vertical movement constraints | Partial, requires external movement validation
+Step | Collision and elevation validation | Partial, requires external movement validation
+Spider | Climbing and collision rules | Partial, requires external movement validation
+Jesus | Fluid movement rules | Partial, requires external movement validation
+Phase | Collision validation | Partial, requires external movement validation
+NoClip | World collision consistency | Partial, requires external movement validation
+Sprint | Sprint-state and movement rules | Partial, requires external movement validation
+SafeWalk | Usually not reliably detectable | Not reliably detectable server-side
+NoSlow | Item-use movement constraints | Partial, requires external movement validation
+Timer | Tick and movement consistency | Partial, requires external movement validation
+Blink | Position-update and state consistency | Partial, requires external movement validation
+Strafe | Movement physics | Partial, requires external movement validation
+ElytraFly | Elytra physics | Partial, requires external movement validation
+InventoryMove | Inventory movement rules | Heuristic, repeated event patterns only
+AntiVoid | Limited server-side observability | Not reliably detectable server-side
+ReverseStep | Vertical movement prediction | Partial, requires external movement validation
+FastStop | Acceleration and movement prediction | Partial, requires external movement validation
+PlayerESP | Generally not reliably detectable | Not reliably detectable server-side
+StorageESP | Generally not reliably detectable | Not reliably detectable server-side
+EntityESP | Generally not reliably detectable | Not reliably detectable server-side
+Tracers | Not reliably detectable | Not reliably detectable server-side
+NameTags | Not reliably detectable | Not reliably detectable server-side
+Freecam | Can sometimes reveal position/interaction inconsistencies | Not reliably detectable server-side
+Fullbright | Not reliably detectable | Not reliably detectable server-side
+Xray | Only indirect behavioural evidence | Not reliably detectable server-side
+CaveFinder | Not reliably detectable | Not reliably detectable server-side
+Radar | Not reliably detectable | Not reliably detectable server-side
+Trajectory | Not reliably detectable | Not reliably detectable server-side
+BlockOverlay | Not reliably detectable | Not reliably detectable server-side
+ItemESP | Not reliably detectable | Not reliably detectable server-side
+HealthESP | Depends on exposed server information | Not reliably detectable server-side
+DurabilityESP | Depends on exposed server information | Not reliably detectable server-side
+PotionESP | Depends on exposed server information | Not reliably detectable server-side
+CrystalESP | Not reliably detectable | Not reliably detectable server-side
+HoleESP | Not reliably detectable | Not reliably detectable server-side
+TotemCounter | Limited indirect evidence | Not reliably detectable server-side
+Coordinates | Not reliably detectable | Not reliably detectable server-side
+AntiBlind | Not reliably detectable | Not reliably detectable server-side
+Packet manipulation | Protocol and state validation | Unsupported at wire level, check Grim independently
+Packet delay | Timing and synchronization analysis | Unsupported at wire level, check Grim independently
+Packet batching | Receive-time clustering | Unsupported at wire level, check Grim independently
+Packet cancellation | Missing expected state transitions, where observable | Unsupported at wire level, check Grim independently
+Packet spoofing | Server-authoritative state consistency | Unsupported at wire level, check Grim independently
+Transaction manipulation | Synchronization validation | Unsupported at wire level, check Grim independently
+KeepAlive manipulation | Connection timing analysis | Unsupported at wire level, check Grim independently
+Timer manipulation | Timing and movement consistency | Unsupported at wire level, check Grim independently
+Rotation manipulation | Rotation and interaction consistency | Unsupported at wire level, check Grim independently
+Position manipulation | Movement validation | Unsupported at wire level, check Grim independently
+Interaction manipulation | Block and entity validation | Unsupported at wire level, check Grim independently
+Entity interaction manipulation | Entity identity and state | Unsupported at wire level, check Grim independently
+Inventory manipulation | Inventory state machine | Unsupported at wire level, check Grim independently
+Desynchronization abuse | State reconciliation | Unsupported at wire level, check Grim independently
+Latency manipulation | Network quality analysis | Unsupported at wire level, check Grim independently
+Artificial lag | Insufficient evidence from latency alone | Unsupported at wire level, check Grim independently
+Movement packet irregularities | Movement state and timing analysis | Unsupported at wire level, check Grim independently
+AutoSwap | Review server state and event history | Partial, no standalone verdict
+FastPlace | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
+FastMine | Review server state and event history | Partial, no standalone verdict
+FastUse | Review server state and event history | Partial, no standalone verdict
+AutoRefill | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
+AutoArmor | Review server state and event history | Partial, no standalone verdict
+AutoTool | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
+AutoEat | Review server state and event history | Partial, no standalone verdict
+AutoPotion | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag

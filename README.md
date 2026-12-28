@@ -1,4 +1,4 @@
-# Sentinel 1.9.4 · Paper 1.21.11
+# Sentinel 2.0.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -8,9 +8,40 @@
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
+## Major overhaul — investigations
+
+[Mechanics and module coverage](COVERAGE.md) · [Download 2.0.0](https://github.com/worldw1/Sentinel/releases/tag/v2.0.0)
+
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. The PDFs below describe 1.9.4 and their auto-ban instructions do not apply to 2.0.
+
+### Investigation commands
+
+Run `/sentinel <view> Alex` with sentinel.check or admin. Add `detail` for up to 20 rows. Use a visible online player. Records expire after the configured window or 512 rows, whichever comes first. Logout clears live observations. Use saved reports for earlier sessions.
+
+View | Readout
+---|---
+combat, crystal, anchor, totem | Attack and damage context, projectile events, support blocks, matched breaks, charges, explosions and pops
+clicks, cps, timing | Paper attack attempts, swing count, grouped events, rolling one-second peak and interval distribution
+rotation, aim | Changes in view and target bearing between consecutive hits on one target, eye angle and switches
+reach, velocity, movement | Hit distances, post-hit samples and environment. Grim owns verdicts
+inventory | Click type, slot, cancellation, hand changes and consumption
+packets, network | Bridge status, event clustering, ping, jitter, TPS and last tick duration
+history, violations | Last 12 completed PvP encounter summaries (history) or saved notices including observations (violations). Summaries close on the next fight, teleport, death, logout, reload or shutdown. Use evidence and export for further investigation
+debug | Admin-only passive movement sampling for 1,200 ticks. Use /sentinel debug Alex stop to finish early
+
+Existing inspect, profile, evidence, replay, checks and alerts remain available with their existing permissions. Run /sentinel coverage for limitations. Configure investigation.window-seconds (10–600, default 120), minimum (8–200, default 20 eligible intervals or pairs) and lines (1–20, default 6). Reload resets the new live buffer.
+
+### Evidence interpretation
+
+Start with network, then combat and clicks. Compare profile, replay and history with video. Attack attempts are Paper callbacks. Denied attempts, damage cancellations and hits are separate observations, not a partition. Swings can miss. Only distinct-tick eligible gaps up to 40 ticks enter timing distributions. CPS is observed attempts per second, not physical clicks. A placement count can include building. Paper callbacks cannot reveal TCP arrival, keybinds, packet cancellation, transaction RTT or hidden information.
+
+Median and p10–90 summarize typical gaps. SD and median absolute deviation measure spread. CV divides SD by the absolute mean. Lag1 measures adjacent dependence. Entropy uses rounded values. Outliers exceed 5.19 MAD from the median and are skipped when MAD is zero. Repeats count recurring four-action sequences with three or more action types. Correlation compares angular magnitudes, not predicted aim. These statistics never punish.
+
+L1 means observe. L2 means two recent review families. L3 adds multiple PvP encounters separated by more than 100 ticks without a hit. These are review priorities, not guilt estimates. Related explosive checks share one family, with inventory separate and a 20-tick separation gate. Bridge notices and diagnostics do not raise the count. Poor quality yields inconclusive. No inferred L4 verdict. Check manual skill, latency, cancellations, custom mechanics and earlier encounters before acting.
+
 ## Alert evidence in 1.9.4
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-1.9.4.pdf) · [Setup and temporary bans PDF](worldw1-Sentinel-Setup-1.9.4.pdf) · [Editable staff handbook](worldw1-Sentinel-Staff-1.9.4.docx)
+[Staff handbook PDF](worldw1-Sentinel-Staff-1.9.4.pdf) · [Archived 1.x setup PDF](worldw1-Sentinel-Setup-1.9.4.pdf) · [Editable staff handbook](worldw1-Sentinel-Staff-1.9.4.docx)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -35,7 +66,7 @@ Use **/sentinel restrict Alex confirm** as admin after reviewing evidence to pau
 
 The new checks default to review only. For testing, edit long-review in config.yml and run /sentinel reload. The settings minimum (10–200), percent (85–100) and placements (12–60) control sensitivity. Use /sentinel checks FastPlace off to disable an individual check. Test with fast legitimate players and lag first. Compare profile counts with actual clips across multiple fights.
 
-Only long-review.auto-tempban set to true permits a CombinedMacro temporary profile ban, default 15 minutes (1–60). This requires online mode. Operators and sentinel.exempt.auto are exempt. There is a one-hour per-player cooldown. No single timing, jump, placement or Grim alert can trigger this policy alone. Keep it disabled until validated. To roll back, disable it, reload and use the server’s pardon command for any incorrect bans.
+CombinedMacro is review only in 2.0. Ignore prior auto-ban settings.
 
 ## Combat burst reviews in 1.9.2
 
@@ -185,14 +216,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.9.4.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.0.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.9.4-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.4** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.0.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.0.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.4.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.0.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 

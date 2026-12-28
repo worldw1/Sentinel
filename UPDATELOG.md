@@ -1,3 +1,12 @@
+## 2.0.0
+
+Major investigation overhaul by worldw1 for Paper 1.21.11 and Java 21.
+
+- Bounded combat and inventory history, paired rotations, tick grouping, robust timing statistics and staff diagnostics.
+- CombinedMacro automatic bans removed. Prior settings are ignored. Existing flight policy is separate.
+- Manual upgrade from 1.x required. Test on staging. [Commands and migration](https://github.com/worldw1/Sentinel#major-overhaul--investigations) and [coverage limits](https://github.com/worldw1/Sentinel/blob/main/COVERAGE.md).
+- Paper event observations only. No raw packet capture, client identification or standalone movement simulator.
+
 ## 1.9.4
 
 - Staff alerts now include current and average ping, jitter, last tick duration, TPS and timing quality. Anchor, crystal, refill, burst and long-term reviews show measured rates or sample counts where available.
