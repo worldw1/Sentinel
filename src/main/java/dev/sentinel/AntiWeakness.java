@@ -16,7 +16,7 @@ final class AntiWeakness implements Listener {
     AntiWeakness(Sentinel app) { this.app = app; }
     void reset() { windows.clear(); }
     private boolean eligible(Player p) {
-        return app.enabled("AntiWeakness") && app.analysis.healthy(p)
+        return !app.manualWeakness.running(p) && app.enabled("AntiWeakness") && app.analysis.healthy(p)
             && !p.hasPotionEffect(PotionEffectType.STRENGTH);
     }
     private boolean sword(ItemStack item) {

@@ -51,7 +51,7 @@ final class Quality implements Listener {
             if(now%100==0)identify(p);
         }
     }
-    void pause(Player p){pauses.put(p.getUniqueId(),Bukkit.getCurrentTick());}
+    void pause(Player p){app.patterns.clear(p.getUniqueId());pauses.put(p.getUniqueId(),Bukkit.getCurrentTick());}
     private void action(Player p){
         UUID id=p.getUniqueId(); int now=Bukkit.getCurrentTick();
         Integer prev=lastTick.put(id,now);
