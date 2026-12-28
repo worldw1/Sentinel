@@ -1,3 +1,10 @@
+## 1.9.2
+
+- Added CrystalBurst, AnchorBurst, ClosePlace and DoubleHand staff reviews. Each requires two separate bursts. These checks do not cancel actions or punish.
+- Run `/sentinel check Alex burst` for a 15-second watch and `/sentinel check Alex recent` for the last 12 eligible observations. Use `/sentinel check Alex stop` to stop watching.
+- Paper 1.21.11 and Java 21. Back up and test on staging. On opted-in 1.9.x installations, use `sentinel updates check` in console and restart after staging.
+- [Staff handbook and setup PDFs by worldw1](https://worldw1.github.io/Sentinel/#guides). The 1.9.1 guides cover existing commands. See the README for new modes.
+
 ## 1.9.1
 
 - Verify server enrollment with `sentinel partners send` from the Paper console after enabling partner reporting. Run `sentinel partners` again to confirm HTTP 204.

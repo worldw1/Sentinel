@@ -1,4 +1,4 @@
-# Sentinel 1.9.1 · Paper 1.21.11
+# Sentinel 1.9.2 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -7,6 +7,23 @@
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+
+## Combat burst reviews in 1.9.2
+
+Use `/sentinel check Alex burst` to watch eligible actions for 300 ticks. Live lines are limited to one per ten ticks. Run `/sentinel check Alex recent` to inspect the last 12 observations, prefixed with the server tick. Use `/sentinel check Alex stop` to end the watch. Requires sentinel.check or admin. The background checks run without starting a watch.
+
+| Review | One qualifying burst |
+| --- | --- |
+| CrystalBurst | Six distinct ticks with a confirmed own crystal hit and explosion within a 20-tick window. Placement to hit must be at most 100 ms. |
+| AnchorBurst | Four completed own anchors within 40 ticks, each completed in 1–3 inclusive ticks. |
+| ClosePlace | Five crystal or anchor placements within 200 ticks, each no later than one tick after a player inventory close with a recent click. |
+| DoubleHand | Three pops within 300 ticks followed by totems in both hands within three ticks. Excludes a spare totem already held at the pop. |
+
+Two non-overlapping bursts must finish 20–600 ticks apart. These experimental thresholds request review only. Timing quality, Survival mode, disabled-checks and analysis.cooldown-seconds apply. Teleports, deaths and disconnects reset tracking. Grim retains movement and packet checks. TotemGuard takes priority over post-pop sampling.
+
+InventoryClose measures the last eligible click to a client close. SlotPlace measures a recent hotbar change to placement. TotemMain and TotemOff record newly equipped hands for up to 40 ticks after a pop. Paper cannot see physical keybinds, every inventory opening or exact client reaction time. Sampling can miss actions between ticks.
+
+On staging, compare slow and repeated sequences with a second observer. Verify one isolated burst produces no new burst review. Check /sentinel status, ping, logs and footage before acting. Add individual review names under disabled-checks and reload to disable them.
 
 ## Staff and server guides by worldw1
 
@@ -139,14 +156,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.9.1.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.9.2.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.9.1-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.1** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.9.2-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.9.2** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.1.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.9.2.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
