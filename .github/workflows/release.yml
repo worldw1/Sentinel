@@ -27,6 +27,10 @@ jobs:
           set -eu
           sh gradlew --no-daemon clean build
           bash package-release.sh
+          version=$(cat build/release/VERSION)
+          for doc in worldw1-Sentinel-{Staff,Setup}-"$version".pdf; do
+            if [ -f "$doc" ]; then cp "$doc" build/release/; fi
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: sentinel-release
@@ -57,4 +61,6 @@ jobs:
           [[ $(gh api "repos/$GH_REPO/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
           [[ $(gh api "repos/$GH_REPO/git/matching-refs/tags/v$version" --jq 'length') == 0 ]]
           sha256sum -c SHA256SUMS
-          gh release create "v$version" --target "$GITHUB_SHA" --latest --title "Sentinel $version — Paper 1.21.11" --notes-file NOTES.md "Sentinel-$version.jar" "Sentinel-$version-source.zip" SHA256SUMS
+          shopt -s nullglob
+          guides=(worldw1-Sentinel-*-"$version".pdf)
+          gh release create "v$version" --target "$GITHUB_SHA" --latest --title "Sentinel $version — Paper 1.21.11 by worldw1" --notes-file NOTES.md "Sentinel-$version.jar" "Sentinel-$version-source.zip" SHA256SUMS "${guides[@]}"
