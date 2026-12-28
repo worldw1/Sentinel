@@ -237,7 +237,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     void report(Player player,String message) { notice(player,message,false); }
     void notice(Player p,String detail,boolean review) {
         String id=p.getUniqueId().toString();
-        String line=p.getName()+" | "+detail+" | "+p.getPing()+" ms ping | "+String.format(Locale.ROOT,"%.1f TPS",Bukkit.getTPS()[0]);
+        String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||

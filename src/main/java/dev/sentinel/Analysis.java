@@ -76,7 +76,7 @@ final class Analysis implements Listener {
         }
         if(kind!=null && app.enabled("AnchorConsistency") && extra.isEmpty())
             extra=pattern(t,"AnchorConsistency "+ticks+"t ×"+t.count(ticks),t.frequent(t.count(ticks),min,percent));
-        if(kind!=null && app.enabled(kind.name())) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t",extra);
+        if(kind!=null && app.enabled(kind.name())) app.flag(p.getUniqueId(),kind,"anchor "+ticks+"t • same duration "+Trend.share(t.count(ticks),t.total()),extra);
         else if(!extra.isEmpty())app.notice(p,extra,true);
     }
     void crystal(Player p,Location at,long nanos,double limit,double angle){
@@ -92,10 +92,14 @@ final class Analysis implements Listener {
         boolean turns=app.enabled("CrystalC") && aim.frequent(aim.hits,min,percent) && angle>100 && ms<=100;
         String extra=app.patterns.crystal(p,at,ms);
         if(extra.isEmpty())extra=pattern(t,turns?"CrystalC rapid turn "+aim.ratio():"CrystalB repeated "+bucket+"ms ×"+t.count(bucket),cadence||turns);
-        String timing=String.format(Locale.ROOT,"%.3f ms • %.1f°",ms,angle);
+        String timing=String.format(Locale.ROOT,"%.3f ms • %.1f° • fast %s • same rounded ms %s",ms,angle,Trend.share(t.hits,t.total()),Trend.share(t.count(bucket),t.total()));
         if(quick) app.flag(p.getUniqueId(),Counter.Kind.CRYSTAL,"CrystalA "+timing,extra);
         else if(!extra.isEmpty()) app.notice(p,extra+" | "+timing,true);
         app.weakness.confirmed(p,quick);
+    }
+    String refillShare(Player p){
+        Trend t=samples.getOrDefault(p.getUniqueId(),Map.of()).get("Totem");
+        return t==null?"no samples":Trend.share(t.hits,t.total());
     }
     String totem(Player p,int ticks,boolean fast){
         if(!healthy(p))return "";

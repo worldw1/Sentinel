@@ -7,8 +7,8 @@ final class TimingSeries {
     record Point(int tick,double value,int key,boolean qualifies) {}
     record Stats(int n,double last,double mean,double fastest,double median,double spread,int matches) {
         String format(String unit) {
-            return String.format(Locale.ROOT,"n=%d last %.2f mean %.2f min %.2f median %.2f SD %.2f %s • strongest qualifying bucket %d/%d",
-                n,last,mean,fastest,median,spread,unit,matches,n);
+            return String.format(Locale.ROOT,"n=%d last %.2f mean %.2f min %.2f median %.2f SD %.2f %s • strongest qualifying bucket %s",
+                n,last,mean,fastest,median,spread,unit,Trend.share(matches,n));
         }
     }
     private final Deque<Point> values=new ArrayDeque<>();

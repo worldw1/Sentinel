@@ -35,5 +35,8 @@ final class Trend {
         if(sent && now-lastAlert<cooldown) return false;
         sent=true; lastAlert=now; return true;
     }
+    static String share(int hits,int total){
+        return total<=0?"no samples":String.format(Locale.ROOT,"%d/%d (%.1f%%)",hits,total,100.0*hits/total);
+    }
     String ratio(){return hits+"/"+total()+" ("+(total()==0?0:100*hits/total())+"%)";}
 }

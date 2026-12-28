@@ -45,7 +45,7 @@ final class LongPattern {
     }
     record Result(int total,int hits,int signature,int windows,int span){
         boolean strong(){return windows>=3&&span>=3;}
-        String summary(){return hits+"/"+total+" match, "+windows+" strong windows";}
+        String summary(){return Trend.share(hits,total)+" match, "+windows+" strong windows";}
     }
     Result result(long now,int min,int percent){
         prune(now);

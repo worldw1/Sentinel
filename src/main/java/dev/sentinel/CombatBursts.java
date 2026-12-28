@@ -41,16 +41,17 @@ final class CombatBursts implements Listener {
             app.report(p,"Manual burst • "+key+" "+value);
         }
         if(count==0)return;
-        if(!s.windows.computeIfAbsent(key,k->new BurstWindow()).add(now,fast,count,span))return;
+        BurstWindow window=s.windows.computeIfAbsent(key,k->new BurstWindow());
+        if(!window.add(now,fast,count,span))return;
         Integer prior=s.cooldown.get(key);
         if(prior!=null && now-prior<app.analysis.cooldown)return;
         s.cooldown.put(key,now);
         app.sessions.burst(p,key);
-        app.notice(p,key+" • two bursts of "+count+" qualifying ticks in "+span+"t each • latest "+value+" • check replay and lag",true);
+        app.notice(p,key+" • two bursts of "+count+" qualifying ticks in "+span+"t each • latest "+value+" • counted in last "+span+"t "+window.share(),true);
     }
     void crystal(Player p,long nanos){
         State s=state(p);if(s==null)return;
-        sample(p,s,"CrystalBurst",String.format(Locale.ROOT,"%.1f ms place to hit",nanos/1e6),nanos>=0&&nanos<=100000000L,6,20);
+        sample(p,s,"CrystalBurst",String.format(Locale.ROOT,"%.3f ms place to hit",nanos/1e6),nanos>=0&&nanos<=100000000L,6,20);
     }
     void anchor(Player p,int ticks){
         if(p==null)return;

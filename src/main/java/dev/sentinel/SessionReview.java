@@ -91,9 +91,12 @@ final class SessionReview implements Listener {
         if(!r.strong()||!app.enabled("CombinedMacro"))return;
         String other=key.equals("AnchorLong")?"CrystalZero":"AnchorLong";
         if(!app.enabled(other)||!app.enabled("CrystalBurst")||!app.enabled("AnchorBurst"))return;
-        if(!LongPattern.combined(r,pattern(p,s,other,now).result(now,min,percent),
+        var second=pattern(p,s,other,now).result(now,min,percent);
+        if(!LongPattern.combined(r,second,
             s.bursts.get("CrystalBurst"),s.bursts.get("AnchorBurst"),t))return;
-        alert(p,s,"CombinedMacro","long anchor and crystal patterns with both recent bursts");
+        var anchor=key.equals("AnchorLong")?r:second;
+        var crystal=key.equals("CrystalZero")?r:second;
+        alert(p,s,"CombinedMacro","anchor "+anchor.signature()+"t "+anchor.summary()+" • crystal <1 ms "+crystal.summary()+" • both bursts within 1200t");
         if(!LongPattern.mayBan(bans,Bukkit.getOnlineMode(),p.isOp()||p.hasPermission("sentinel.exempt.auto"),
             now,app.data.getLong(path(p,"lastBan"))))return;
         app.data.set(path(p,"lastBan"),now);app.dirty=true;
@@ -110,7 +113,7 @@ final class SessionReview implements Listener {
     void crystal(Player p,long nanos){
         State s=get(p);if(s==null||nanos<0)return;
         if(app.enabled("CrystalZero")&&s.zero.add(Bukkit.getCurrentTick(),nanos<1000000L,4,40))
-            alert(p,s,"CrystalZero","two bursts of four sub-ms own hits • check packet batching");
+            alert(p,s,"CrystalZero",String.format(Locale.ROOT,"%.3f ms • two sub-ms bursts • counted in last 40t %s",nanos/1e6,s.zero.share()));
         record(p,s,"CrystalZero",nanos<1000000L?1:0,String.format(Locale.ROOT,"%.3f ms own place to hit",nanos/1e6));
     }
     void placed(Player p,Location at,boolean anchor){
@@ -128,7 +131,7 @@ final class SessionReview implements Listener {
             int runs=s.tick.getOrDefault("runs",0);
             if(t-s.tick.getOrDefault("previous",t)>100)runs=0;
             s.tick.put("previous",t);s.tick.put("runs",runs+1);
-            if(runs>=2){alert(p,s,"FastPlace",n+" successful placements in a rolling second, repeated");s.tick.put("runs",0);}
+            if(runs>=2){alert(p,s,"FastPlace",n+" placements/s • peak "+s.peak+"/s • 3 rate samples at or above "+rate+"/s");s.tick.put("runs",0);}
         }
         record(p,s,"FastPlace",n>=rate?1:0,n+" placements/s");
     }
@@ -138,7 +141,7 @@ final class SessionReview implements Listener {
         boolean cover=s.cover!=null&&ticks<=5;
         s.anchor=null;
         if(app.enabled("AnchorLong")&&s.anchorZero.add(Bukkit.getCurrentTick(),elapsed>=0&&elapsed<1000000L,3,60))
-            alert(p,s,"AnchorLong","two bursts of three sub-ms anchor cycles • check packet batching");
+            alert(p,s,"AnchorLong",String.format(Locale.ROOT,"%.3f ms • two sub-ms bursts • counted in last 60t %s",elapsed/1e6,s.anchorZero.share()));
         record(p,s,"AnchorLong",ticks>=1&&ticks<=3?ticks:0,ticks+"t "+String.format(Locale.ROOT,"%.1f ms",elapsed/1e6));
         record(p,s,"SafeAnchor",cover?1:0,cover?"adjacent block before blast":"no fast adjacent block");
     }
@@ -203,7 +206,7 @@ final class SessionReview implements Listener {
             if(s.log.isEmpty())sender.sendMessage("No recent eligible combat events.");
             for(String row:s.log)sender.sendMessage(p.getName()+" • "+row);
         }else{
-            sender.sendMessage(p.getName()+" • peak placements/s "+s.peak+" • "+app.quality.reason(p));
+            sender.sendMessage(p.getName()+" • peak placements/s "+s.peak+" • "+app.quality.describe(p));
             long now=System.currentTimeMillis();
             for(String key:keys){
                 var r=pattern(p,s,key,now).result(now,min,percent);
