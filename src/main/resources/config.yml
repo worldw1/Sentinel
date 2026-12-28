@@ -47,3 +47,14 @@ disabled-checks: []
 # Passive observation under existing Weakness. Active mode changes gameplay.
 anti-weakness:
   active: false
+# Downloads from worldw1/Sentinel only. Restart Paper to apply verified updates.
+updates:
+  enabled: false
+  interval-minutes: 360
+# Optional partner heartbeat. Leave off unless the owner consents.
+# Put the endpoint-specific credential in plugins/Sentinel/partner-token.txt.
+partners:
+  enabled: false
+  endpoint: ''
+  name: ''
+  public-address: ''
