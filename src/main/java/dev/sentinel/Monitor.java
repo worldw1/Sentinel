@@ -63,8 +63,13 @@ final class Monitor implements Listener {
     }
     // Called from Grim packet threads. No access to Bukkit players or worlds here.
     void flag(UUID id,String check) {
-        if ("Simulation".equalsIgnoreCase(check) || observed.contains(id))
+        if ("Simulation".equalsIgnoreCase(check) || knockback(check) || observed.contains(id))
             queue.offer(new Signal(id,check,clock));
+    }
+    private static boolean knockback(String name){
+        if(name==null)return false;
+        String key=name.toLowerCase(Locale.ROOT);
+        return key.contains("knockback")||key.contains("velocity")||key.contains("antikb");
     }
     private boolean eligible(Player p,int now) {
         return plugin.quality.reason(p).isEmpty() && p.getGameMode()==GameMode.SURVIVAL && !p.isDead() && !p.isOp()
@@ -96,6 +101,7 @@ final class Monitor implements Listener {
             if(signal==null) break;
             if(now-signal.tick()>2) continue;
             UUID id=signal.id();
+            if(knockback(signal.name()))plugin.sessions.velocity(Bukkit.getPlayer(id),signal.name());
             Watch watch=watches.get(id);
             if(watch!=null) {
                 watch.flags++;

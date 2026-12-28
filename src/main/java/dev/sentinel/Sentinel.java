@@ -31,6 +31,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
+    final SessionReview sessions=new SessionReview(this);
     final CombatBursts bursts=new CombatBursts(this);
     final ManualWeakness manualWeakness=new ManualWeakness(this);
     final AntiWeakness weakness = new AntiWeakness(this);
@@ -65,7 +66,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             return;
         }
         monitor.start();
-        for(Listener listener:List.of(bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -107,6 +108,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.configure();timing.reset();
         quality.configure();
+        sessions.configure();
         bursts.clear();
         manualWeakness.reset();
         weakness.reset();
@@ -118,6 +120,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     }
 
     void save() {
+        sessions.flush();
         if (!dirty) return;
         try {
             Path temp = file.toPath().resolveSibling("counts.tmp");
@@ -157,6 +160,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if (a==null) return;
         if(a.armed())timing.blast(Bukkit.getPlayer(a.owner()),state.getBlock().getLocation());
         Kind kind = a.explosion(Bukkit.getCurrentTick());
+        if(a.armed())sessions.anchor(Bukkit.getPlayer(a.owner()),state.getLocation(),Bukkit.getCurrentTick()-a.placed()+1);
         if(kind!=null)bursts.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1);
         analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
@@ -189,6 +193,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Crystal tracked=crystals.remove(id);
         if (tracked!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
+            if(player!=null)sessions.crystal(player,h.nanos());
             if(player!=null)bursts.crystal(player,h.nanos());
             if(player!=null)timing.crystal(player,tracked.start(),h.nanos());
             if(player!=null && yaw!=null) analysis.crystal(player,e.getLocation(),h.nanos(),
@@ -280,6 +285,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
         if(services.command(s,sub,args,admin))return true;
+        if(sessions.command(s,sub,args,admin))return true;
         if(bursts.command(s,sub,args,admin))return true;
         if(timing.command(s,sub,args))return true;
         if(cases.command(s,sub,args,admin))return true;
@@ -389,6 +395,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");
                     s.sendMessage("Discord "+(discord.ready()?"configured":"off")+" • Save URL in plugins/Sentinel/webhook.txt");
+                    s.sendMessage("/sentinel profile <player> • /sentinel replay <player>");
                     s.sendMessage("/sentinel updates • /sentinel partners • check <player> network|explosives|consumables|swapback|burst|recent");
                     s.sendMessage("/sentinel ms <player> • live <player|stop> • check <player> full");
                     s.sendMessage("/sentinel reload • /sentinel test • /sentinel stats <player>");

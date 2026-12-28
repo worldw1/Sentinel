@@ -33,6 +33,7 @@ final class CombatBursts implements Listener {
         if(!app.enabled(key))return;
         int now=Bukkit.getCurrentTick();
         s.last=now;
+        if(key.startsWith("Totem")||key.equals("DoubleHand")||key.equals("InventoryClose")||key.equals("SlotPlace"))app.sessions.context(p,key+" "+value);
         if(s.history.size()>=12)s.history.removeFirst();
         s.history.addLast(now+"t "+key+" "+value);
         if(s.watch!=null && (!s.reported || now-s.lastReport>=10)){
@@ -44,6 +45,7 @@ final class CombatBursts implements Listener {
         Integer prior=s.cooldown.get(key);
         if(prior!=null && now-prior<app.analysis.cooldown)return;
         s.cooldown.put(key,now);
+        app.sessions.burst(p,key);
         app.notice(p,key+" • two bursts of "+count+" qualifying ticks in "+span+"t each • latest "+value+" • check replay and lag",true);
     }
     void crystal(Player p,long nanos){
