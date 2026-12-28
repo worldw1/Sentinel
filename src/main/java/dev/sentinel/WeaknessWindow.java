@@ -4,6 +4,19 @@ package dev.sentinel;
 final class WeaknessWindow {
     private Integer first, lastProbe, swap;
     private int slot;
+    private final java.util.ArrayDeque<Integer> repeats=new java.util.ArrayDeque<>();
+    private Integer reviewed;
+    boolean repeated(int tick) {
+        if(reviewed!=null && tick-reviewed<1200)return false;
+        while(!repeats.isEmpty() && tick-repeats.peek()>=200)repeats.remove();
+        if(!repeats.isEmpty() && repeats.peekLast()==tick)return false;
+        repeats.add(tick);
+        if(repeats.size()<3)return false;
+        reviewed=tick;
+        repeats.clear();
+        return true;
+    }
+    void discardEvidence() { first=null; swap=null; repeats.clear(); }
     void select(int tick, int selected, boolean eligible) {
         slot = selected;
         swap = eligible ? tick : null;
