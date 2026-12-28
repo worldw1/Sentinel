@@ -13,6 +13,13 @@ final class Accuracy {
             if(pings.size()==10)pings.removeFirst();
             pings.addLast(value);
         }
+        boolean spike(int value,int limit){
+            if(value<0 || value>180)return true;
+            if(pings.size()<4)return false;
+            int[] sorted=pings.stream().mapToInt(Integer::intValue).sorted().toArray();
+            int baseline=sorted[sorted.length/2];
+            return value-baseline>Math.min(limit,Math.max(25,baseline/2));
+        }
         int jitter(){
             if(pings.size()<2)return 0;
             int last=pings.getFirst(), max=0;
