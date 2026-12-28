@@ -1,4 +1,4 @@
-# Sentinel 1.6.0 · Paper 1.21.11
+# Sentinel 1.7.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -6,7 +6,31 @@
 ![Java 21](https://img.shields.io/badge/Java-21-c95d12?style=flat-square)
 ![All rights reserved](https://img.shields.io/badge/license-All_rights_reserved-555?style=flat-square)
 
-[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.6.0/Sentinel-1.6.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.6.0/Sentinel-1.6.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+[Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
+
+## 1.7.0 · Precision update
+
+Paper 1.21.11 and Java 21. Start on staging with the automatic Weakness probe and flight kicks off. The new checks only ask staff to review evidence. They cannot prove automation or trigger punishment. Sentinel leaves movement prediction, hitboxes, reach, knockback and packet validation to Grim. It never converts a Grim alert into a new timing sample. The existing optional flight policy consumes Grim reports separately. Keep it disabled if Grim already handles enforcement.
+
+| Check | What qualifies by default |
+| --- | --- |
+| CrystalH | Repetition of the same joint pattern across self-placed confirmed breaks. Both the cycle (1–6 ticks) and placement-to-hit time (up to 30 ms, rounded to 2 ms) must match. Idle gaps over 40 ticks start a new cycle. |
+| AnchorG | Same placement-to-charge and charge-to-blast tick pair within a four-tick sequence. Requires at least two matching samples from the current damage encounter and two from earlier encounters, separated by over 200 ticks without qualifying damage. |
+| AntiWeaknessB | Three passive sword swaps to confirmed breaks on different ticks in a rolling 200-tick window, followed by a 1,200-tick cooldown. A sample exactly 200 ticks old expires. |
+| AutoTotemH | Repeated fast same-hand refills at the same tick delay across at least three arrangements of totems in storage and hotbar slots. Defers to TotemGuard. |
+
+CrystalH, AnchorG and AutoTotemH use the analysis window, minimum sample count, match percentage and cooldown (defaults 300 seconds, 20 samples, 80%, 60 seconds). Use `/sentinel checks` to see switches and `/sentinel checks CrystalH off` to disable a check. Older checks can still issue independent reviews. Multiple signals from one action are correlated.
+
+**Connection quality and decay.** After four ping samples, Sentinel compares current ping with the rolling median. It also treats slow ticks and bursts of seven hotbar or main-hand interaction events in one tick as reasons to invalidate timing samples. These are event-based safeguards, not a packet monitor. Partial progress halves, rounded down, for each full 15 minutes without another flag of that kind. Set `decay-minutes: 0` to keep partial counts indefinitely when `idle-minutes` is also zero. Historical review totals and notes do not decay.
+
+**Staff workflow**
+
+1. Open `/sentinel gui` and click a visible online player. Hover over the books for up to ten review snapshots, including held items, ping, TPS and up to eight combat or slot events from the preceding 100 ticks. The papers show recent activity. Use `/sentinel timeline Alex` for the text version.
+2. Moderators or admins can dispute the latest activity with a second confirmation. If the latest event changes, check it again. This is a staff note, separate from calibration.
+3. Run `/sentinel rate Alex` for the latest review if it is one of the four new checks. Inspect the evidence, then use the displayed identifier in `/sentinel rate Alex <id> valid` or `/sentinel rate Alex <id> false`. Leave uncertain cases unlabeled. One vote per review, restricted to admins and sentinel.moderate. A newer review invalidates the prior identifier.
+4. Run `/sentinel calibration` to see review totals, label counts and the confirmed proportion among staff-labeled reviews per new check. This does not measure missed cheats or the actual accuracy across all players. Labels never train a model or change punishments.
+
+**Validation.** Run `sh gradlew clean build` with JDK 21. The offline tests cover simulated variable timing, repeated cycles, encounter boundaries, layout changes, cooldowns and decay. Before production, test ordinary and rapid swaps, unstable ping, protected crystals, Grim routing and the staff permission boundaries on a real server. Keep the prior JAR and a backup of plugins/Sentinel for rollback.
 
 ## 1.6.0 pattern checks
 
@@ -34,7 +58,7 @@ Use `/sentinel checks AntiWeakness off` to disable manual and automatic AntiWeak
 
 ## AntiWeakness · 1.5.0
 
-Passive by default. While a survival player has Weakness and no Strength, Sentinel observes hotbar changes from a non-sword to a sword. A confirmed break of their own crystal with that sword slot in the same or next tick requests staff review. Each swap counts once. The crystal must explode in the attack tick. Existing quality gates apply. Manual swaps, lag and packet batching can produce identical timing. Check repeated patterns and combat context. Never punish from this alert alone.
+Passive by default. While a survival player has Weakness and no Strength, Sentinel observes hotbar changes from a non-sword to a sword. A confirmed break of their own crystal with that sword slot in the same or next tick contributes one sample toward AntiWeaknessB. Each swap counts once. The crystal must explode in the attack tick. Existing quality gates apply. Manual swaps, lag and packet batching can produce identical timing. Check repeated patterns and combat context. Never punish from this alert alone.
 
 To test on a staging server, set this in plugins/Sentinel/config.yml and run `/sentinel reload`.
 
@@ -45,19 +69,19 @@ anti-weakness:
 
 Two CrystalA flags on different ticks within 200 ticks schedule Weakness I for 40 ticks starting the next tick. The default CrystalA cutoff is 5 ms from placement to attack. The active probe has a 1,200-tick cooldown per session and changes real combat. Existing Weakness or Strength prevents application. Death, teleport, disconnect and reload reset the window. Set active to false to return to passive mode. Add AntiWeakness to disabled-checks to disable both. Grim keeps its existing responsibilities.
 
-Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode never applies a potion. With existing Weakness, compare manual swaps at 0, 1 and 2 ticks. Only the first two should alert. Verify no review with Strength, a cancelled attack or another player's crystal. Then enable active mode and confirm the effect, cooldown and staff routing. Live integration remains unverified.
+Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode never applies a potion. With existing Weakness, compare manual swaps at 0, 1 and 2 ticks. Only the first two timings should contribute samples. Repeat on distinct ticks to reach the passive threshold. Verify no review with Strength, a cancelled attack or another player's crystal. Then enable active mode and confirm the effect, cooldown and staff routing. Live integration remains unverified.
 
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-1.6.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-1.7.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-1.6.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.6.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-1.7.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-1.7.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.6.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-1.7.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
@@ -196,7 +220,7 @@ Only the server console can submit Grim reports. Reports for the same player and
 - `/sentinel check Alex` watches a survival player's next natural totem pop for 1,200 ticks. It never damages the player or moves inventory items. Grant `sentinel.check` or admin access. The result appears in staff chat and the console. Disconnecting ends the observation.
 - Passive monitoring measures refill of the same hand for up to 40 ticks. The default fast window is two ticks. Ping above 180 ms or one-minute TPS below 18.5 suppresses automatic flags. Manual and passive checks share one measurement. If TotemGuard is enabled, Sentinel defers both checks to it.
 - `/sentinel gui` opens the latest 27 events. `/sentinel inspect Alex` shows counts and recent evidence. `/sentinel logs Alex` lists up to eight recent events. `/sentinel alerts` toggles your own chat feed until toggled again or the server restarts.
-- Set `totem-ticks` in config.yml to tune the refill window. Set `idle-minutes` to expire individual partial counters after inactivity. Zero keeps cumulative totals. Use `/sentinel reload` after editing.
+- Set `totem-ticks` in config.yml to tune the refill window. Set `idle-minutes` to expire individual partial counters after inactivity. Zero disables the hard reset. Set decay-minutes to zero as well for cumulative totals. Use `/sentinel reload` after editing.
 
 ## How to read flags
 
