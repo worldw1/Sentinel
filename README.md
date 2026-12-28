@@ -1,4 +1,4 @@
-# Sentinel 2.0.0 · Paper 1.21.11
+# Sentinel 2.1.0 · Paper 1.21.11
 
 [![Latest release](https://img.shields.io/github/v/release/worldw1/Sentinel?style=flat-square&color=008575)](https://github.com/worldw1/Sentinel/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/worldw1/Sentinel/total?style=flat-square)](https://github.com/worldw1/Sentinel/releases)
@@ -10,9 +10,21 @@
 
 ## Major overhaul — investigations
 
-[Mechanics and module coverage](COVERAGE.md) · [Download 2.0.0](https://github.com/worldw1/Sentinel/releases/tag/v2.0.0)
+[Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
 Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. The PDFs below describe 1.9.4 and their auto-ban instructions do not apply to 2.0.
+
+### 2.1 diagnostic workflow
+
+Back up the plugin directory and use a staging server. Restart after changing diagnostics.packets. The optional listener uses the PacketEvents classes bundled with GrimAC (compile target Modrinth baDrVvfo). Other builds may be incompatible. Check for increasing tick counts and zero decode errors before using any packet report. Without a compatible bridge, core Paper evidence remains available. Client tick markers are required for frame statistics. No packet payloads, messages, IP addresses or files are collected by this listener.
+
+1. Run `/sentinel client Alex` to check the reported brand and protocol. A proxy can rewrite these values and a client can fabricate them.
+2. Run `/sentinel packets Alex detail`. Compare the latest ten action strings with `/sentinel clicks Alex` and `/sentinel combat Alex`. Packet timestamps measure decoded receipt, Paper timestamps measure processing. One packet need not produce an accepted hit. RTT is the elapsed time of matched play Ping/Pong IDs, not one-way delay. Unmatched replies can follow resets.
+3. Check `/sentinel movement Alex` for horizontal and vertical prediction error and reported input fit. The residual is the larger of excess horizontal acceleration and absolute vertical error. Only ordinary free air and selected flat full blocks are sampled. Knockback, terrain changes, movement modifiers, custom gravity and event grouping can invalidate comparisons. Use Grim for authoritative movement review. Disable this sampling with diagnostics.air.
+4. Check `/sentinel reach Alex detail` against video and Grim. The nearest box distance and expanded ray intersection use the current server position without latency rewind. A miss alone is inconclusive. `/sentinel mining Alex detail` estimates ticks from block damage speed when the start and end tool type and speed agree. Effects and custom breaking rules can still change during mining.
+5. Leave diagnostics.reviews false during calibration. If enabled, the packet listener can request one review per minute per player after at least 200 recent client tick groups. Check for normal building, inventory hotkeys, lag, translation and other plugins. Reviews never feed the multi-family score or trigger a ban. Disable reviews and reload if they are noisy.
+
+Storage per online player is capped at 240 frames of 32 action characters, 256 attack timestamps, 128 pending probes and 64 RTT samples. Frames are evaluated over at most 15 seconds. The bridge only observes existing probes. Teleport, respawn or reconnect resets the trace. The new commands require sentinel.check or admin access.
 
 ### Investigation commands
 
@@ -25,6 +37,7 @@ clicks, cps, timing | Paper attack attempts, swing count, grouped events, rollin
 rotation, aim | Changes in view and target bearing between consecutive hits on one target, eye angle and switches
 reach, velocity, movement | Hit distances, post-hit samples and environment. Grim owns verdicts
 inventory | Click type, slot, cancellation, hand changes and consumption
+client, mining | Reported client details and block damage timing respectively
 packets, network | Bridge status, event clustering, ping, jitter, TPS and last tick duration
 history, violations | Last 12 completed PvP encounter summaries (history) or saved notices including observations (violations). Summaries close on the next fight, teleport, death, logout, reload or shutdown. Use evidence and export for further investigation
 debug | Admin-only passive movement sampling for 1,200 ticks. Use /sentinel debug Alex stop to finish early
@@ -216,14 +229,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-2.0.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.1.0.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-2.0.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.0.0** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.1.0-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.0** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.0.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.0.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 

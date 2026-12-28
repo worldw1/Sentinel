@@ -1,3 +1,12 @@
+## 2.1.0
+
+Packet and movement diagnostics by worldw1 for Paper 1.21.11 and Java 21.
+
+- Optional GrimAC PacketEvents bridge with client tick groups, attack intervals, Ping/Pong timing and bounded action sequences.
+- Experimental packet reviews are off by default. Set diagnostics.reviews only after controlled staging tests.
+- Compare movement with clear-air and level-ground predictions. Review mining duration, current hit geometry, criticals and unverified client metadata.
+- No client scanning or new automated punishment. Grim retains enforcement. Live integration and false positive rates remain unverified.
+
 ## 2.0.0
 
 Major investigation overhaul by worldw1 for Paper 1.21.11 and Java 21.

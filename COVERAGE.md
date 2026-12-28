@@ -1,6 +1,16 @@
-# Sentinel 2.0 coverage by worldw1
+# Sentinel 2.1 coverage by worldw1
 
 Paper 1.21.11. Implemented means an event or measurement is recorded. Heuristic means repeated evidence can request review. Partial means only context or a separate validator is available. Unsupported means Sentinel lacks the required data. A check cannot identify a client by name.
+
+## Packet and physics validation boundaries
+
+Implemented measurements include decoded packet ordering, client tick intervals, attack arrival gaps, matching play Ping/Pong round trips, block mining duration, critical-hit state, target box distance, and a movement estimate. See the README for prerequisites. The decoded feed is optional. It provides no view of packets never sent or discarded upstream.
+
+Heuristics include multiple attack targets in one client tick, repeated attack and block-use order, clustered block use, click and attack overlap, non-finite movement or pitch outside the normal range, and sustained high client tick rates. These are observations about packet sequences. They do not identify the item, confirm a hit or identify a particular client. Repeated patterns and rapid inputs can be legitimate.
+
+Partial coverage includes friction, gravity, acceleration, input fit, current ray intersection and mining progress. Full collision simulation, lag-compensated hitboxes, server inventory reconciliation, vehicle and elytra prediction, and client installation inspection are outside this implementation.
+
+Automated tests exercise synthetic traces, sample limits, cancellation, timing, matching and prediction math. Live Grim compatibility, Paper event ordering, translated clients, server performance and false positive rates require staging.
 
 ## Mechanic reference
 
@@ -143,7 +153,7 @@ AutoPotion | Potion use and projectile validation | Heuristic
 AutoWeapon | Weapon selection and attack correlation | Partial
 FastUse | Item-use restrictions | Partial
 FastPlace | Block placement restrictions | Partial
-FastMine | Block-breaking progression | Partial
+FastMine | Block-breaking progression | Partial, initial break speed and elapsed ticks
 Inventory desync | Server-authoritative slot comparison | Unsupported as a detector
 Invalid slot switching | Protocol and inventory-state validation | Unsupported as a detector
 
@@ -221,11 +231,11 @@ AutoObsidian | Block placement and item availability | Partial, event context on
 KillAura | Attack validity, target changes and combat correlation | Partial, event context only
 AimAssist | Rotation and target acquisition analysis | Partial, event context only
 TriggerBot | Target visibility, attack timing and interaction history | Partial, event context only
-Reach | Server-authoritative attack distance | Partial, event context only
-Hitbox | Server-side entity geometry | Partial, event context only
+Reach | Server-authoritative attack distance | Partial, current target box distance without rewind
+Hitbox | Server-side entity geometry | Partial, expanded ray intersection without rewind
 AutoClicker | Click intervals, burst statistics and attack validation | Partial, event context only
-MultiAura | Multiple-target attack validity | Partial, event context only
-Criticals | Critical-hit conditions | Partial, event context only
+MultiAura | Multiple-target attack validity | Heuristic, repeated multi-target tick groups
+Criticals | Critical-hit conditions | Partial, critical state and fall distance
 Velocity | Expected versus observed movement | Partial, event context only
 AntiKnockback | Repeated unexplained velocity deviations | Partial, event context only
 Backtrack | Historical entity-state and attack validity | Partial, event context only
@@ -250,7 +260,7 @@ NoClip | World collision consistency | Partial, requires external movement valid
 Sprint | Sprint-state and movement rules | Partial, requires external movement validation
 SafeWalk | Usually not reliably detectable | Not reliably detectable server-side
 NoSlow | Item-use movement constraints | Partial, requires external movement validation
-Timer | Tick and movement consistency | Partial, requires external movement validation
+Timer | Tick and movement consistency | Heuristic, sustained client tick rate only
 Blink | Position-update and state consistency | Partial, requires external movement validation
 Strafe | Movement physics | Partial, requires external movement validation
 ElytraFly | Elytra physics | Partial, requires external movement validation
@@ -279,26 +289,26 @@ HoleESP | Not reliably detectable | Not reliably detectable server-side
 TotemCounter | Limited indirect evidence | Not reliably detectable server-side
 Coordinates | Not reliably detectable | Not reliably detectable server-side
 AntiBlind | Not reliably detectable | Not reliably detectable server-side
-Packet manipulation | Protocol and state validation | Unsupported at wire level, check Grim independently
-Packet delay | Timing and synchronization analysis | Unsupported at wire level, check Grim independently
-Packet batching | Receive-time clustering | Unsupported at wire level, check Grim independently
-Packet cancellation | Missing expected state transitions, where observable | Unsupported at wire level, check Grim independently
+Packet manipulation | Protocol and state validation | Partial, selected decoded fields only
+Packet delay | Timing and synchronization analysis | Partial, observed gaps and probe timing
+Packet batching | Receive-time clustering | Partial, client tick spacing and attack clustering
+Packet cancellation | Missing expected state transitions, where observable | Partial, cancellation visible at the monitor listener only
 Packet spoofing | Server-authoritative state consistency | Unsupported at wire level, check Grim independently
-Transaction manipulation | Synchronization validation | Unsupported at wire level, check Grim independently
+Transaction manipulation | Synchronization validation | Partial, Ping/Pong pairing and RTT only
 KeepAlive manipulation | Connection timing analysis | Unsupported at wire level, check Grim independently
-Timer manipulation | Timing and movement consistency | Unsupported at wire level, check Grim independently
-Rotation manipulation | Rotation and interaction consistency | Unsupported at wire level, check Grim independently
-Position manipulation | Movement validation | Unsupported at wire level, check Grim independently
-Interaction manipulation | Block and entity validation | Unsupported at wire level, check Grim independently
-Entity interaction manipulation | Entity identity and state | Unsupported at wire level, check Grim independently
-Inventory manipulation | Inventory state machine | Unsupported at wire level, check Grim independently
+Timer manipulation | Timing and movement consistency | Heuristic, sustained client tick rate only
+Rotation manipulation | Rotation and interaction consistency | Partial, pitch range and finite values
+Position manipulation | Movement validation | Partial, finite values and travel residuals
+Interaction manipulation | Block and entity validation | Partial, ordered interactions
+Entity interaction manipulation | Entity identity and state | Partial, target changes in attack packets
+Inventory manipulation | Inventory state machine | Partial, click/attack overlap
 Desynchronization abuse | State reconciliation | Unsupported at wire level, check Grim independently
-Latency manipulation | Network quality analysis | Unsupported at wire level, check Grim independently
+Latency manipulation | Network quality analysis | Partial, elapsed time only
 Artificial lag | Insufficient evidence from latency alone | Unsupported at wire level, check Grim independently
-Movement packet irregularities | Movement state and timing analysis | Unsupported at wire level, check Grim independently
+Movement packet irregularities | Movement state and timing analysis | Partial, finite coordinate and pitch checks
 AutoSwap | Review server state and event history | Partial, no standalone verdict
 FastPlace | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
-FastMine | Review server state and event history | Partial, no standalone verdict
+FastMine | Review server state and event history | Partial, initial break speed and elapsed ticks
 FastUse | Review server state and event history | Partial, no standalone verdict
 AutoRefill | Repeated server event timing | Heuristic, compare with ordinary hotkeys and lag
 AutoArmor | Review server state and event history | Partial, no standalone verdict
