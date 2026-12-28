@@ -3,6 +3,17 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        assert Trend.share(19,20).equals("19/20 (95.0%)");
+        assert Trend.share(0,0).equals("no samples");
+        assert Trend.share(2,3).equals("2/3 (66.7%)");
+        BurstWindow sampleWindow=new BurstWindow();
+        for(int i=0;i<3;i++)sampleWindow.add(i,i!=1,3,10);
+        assert sampleWindow.share().equals("2/3 (66.7%)");
+        sampleWindow.add(12,true,3,10);
+        assert sampleWindow.share().equals("1/1 (100.0%)");
+        BurstWindow overlap=new BurstWindow();
+        for(int i=0;i<6;i++)overlap.add(i,true,3,40);
+        assert overlap.share().equals("6/6 (100.0%)");
         var strong=new LongPattern.Result(60,60,1,3,3);
         var weak=new LongPattern.Result(60,40,1,2,3);
         assert LongPattern.combined(strong,strong,100,500,1300);
