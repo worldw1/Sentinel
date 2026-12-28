@@ -7,8 +7,10 @@ targets:
   AUTOTOTEM: 5
 # Maximum ticks after a pop to count a fast refill.
 totem-ticks: 2
-# Reset a partial count after inactivity. Zero preserves cumulative totals.
+# Reset a partial count after inactivity. Zero disables the hard reset.
 idle-minutes: 0
+# Halve partial counters for each inactive interval. Zero disables decay.
+decay-minutes: 15
 # Server-observed elapsed milliseconds. Tune on a staging server.
 crystal-ms: 5.0
 # Add permission nodes from your role manager here. Operators inherit the defaults.
