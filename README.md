@@ -8,6 +8,13 @@
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
+## Staff and server guides
+
+| Guide | Contents | Download |
+| --- | --- | --- |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](Sentinel-Staff-1.9.1.pdf) or [Word](https://github.com/worldw1/Sentinel/raw/main/Sentinel-Staff-1.9.1.docx) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](Sentinel-Setup-1.9.1.pdf) |
+
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
 ## 1.9.1 · Evidence and update controls
