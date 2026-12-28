@@ -63,5 +63,7 @@ long-review:
   minimum: 15
   percent: 95
   placements: 20
-  auto-tempban: false
-  ban-minutes: 15
+investigation:
+  window-seconds: 120
+  minimum: 20
+  lines: 6
