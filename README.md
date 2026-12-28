@@ -8,6 +8,8 @@
 
 [Download JAR](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0.jar) · [IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/download/v1.7.0/Sentinel-1.7.0-source.zip) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
+If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
+
 ## 1.7.0 · Precision update
 
 Paper 1.21.11 and Java 21. Start on staging with the automatic Weakness probe and flight kicks off. The new checks only ask staff to review evidence. They cannot prove automation or trigger punishment. Sentinel leaves movement prediction, hitboxes, reach, knockback and packet validation to Grim. It never converts a Grim alert into a new timing sample. The existing optional flight policy consumes Grim reports separately. Keep it disabled if Grim already handles enforcement.
@@ -240,7 +242,9 @@ Crystal timing runs from the placement event to a direct attack by the same play
 
 Never punish a player based on a single timing alert. Check their ping and server TPS with `/sentinel connection Alex`, then use `/sentinel timeline Alex` to compare the alert with recent combat and earlier flags. Replace Alex with the player's name.
 
-If the evidence is unclear, keep observing. For example, if a fast crystal break coincided with a lag spike, check whether the pattern repeats once the connection stabilizes. Use a manual check when appropriate. Moderators can record a suspected false positive with `/sentinel falsepositive Alex lag spike during crystal break`.
+A player's keybinds or mod setup can affect how quickly they place blocks and switch items. An alert alone cannot tell you whether they used a prohibited mod. Use `/sentinel spectate Alex` to watch the sequence in context, then run `/sentinel return` to restore your location and game mode.
+
+If a fast crystal break coincided with a lag spike, check whether the pattern repeats once the connection stabilizes. If the evidence remains unclear, keep observing or run an appropriate manual check. Moderators can record a suspected false positive with `/sentinel falsepositive Alex lag spike during crystal break`.
 
 ## Staff roles
 
