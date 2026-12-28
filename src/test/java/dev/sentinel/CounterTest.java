@@ -3,6 +3,7 @@ import java.util.UUID;
 import static dev.sentinel.Counter.*;
 public class CounterTest {
     public static void main(String[] args) {
+        precisionScenarios();
         var w = new WeaknessWindow();
         assert !w.trigger(1) && !w.trigger(1) && !w.trigger(202) && w.trigger(402);
         assert !w.trigger(403) && !w.trigger(1601) && !w.trigger(1602) && w.trigger(1603);
@@ -104,5 +105,47 @@ public class CounterTest {
         mixed.trim(119,100);
         assert mixed.matching(4)==0 && mixed.total()==0;
         System.out.println("Sentinel timing and review counter tests passed");
+    }
+
+    private static void precisionScenarios() {
+        var cycles=new CrystalCycles();
+        var phases=new AnchorPhases();
+        var layouts=new LayoutRefills();
+        var natural=new java.util.Random(1700);
+        int tick=0;
+        for(int i=0;i<500;i++){
+            tick+=2+natural.nextInt(8);
+            assert cycles.record(tick,5+natural.nextDouble()*70,6000,20,80,1200).isEmpty();
+            phases.damage(tick);
+            assert phases.record(tick,3,1,6000,20,80,1200).isEmpty();
+            assert layouts.record(tick,1L<<(i%2),1,true,6000,20,80,1200).isEmpty();
+        }
+        cycles=new CrystalCycles();
+        layouts=new LayoutRefills();
+        phases=new AnchorPhases();
+        int crystal=0,anchor=0,totem=0;
+        for(int i=0;i<40;i++) {
+            int now=i*4+(i>=10?250:0);
+            phases.damage(now);
+            if(!phases.record(now,3,1,6000,20,80,1200).isEmpty())anchor++;
+            if(!cycles.record(i*4,5,6000,20,80,1200).isEmpty())crystal++;
+            if(!layouts.record(now,1L<<(i%3),1,true,6000,20,80,1200).isEmpty())totem++;
+        }
+        assert crystal==1 && anchor==1 && totem==1;
+        var window=new WeaknessWindow();
+        assert !window.repeated(0) && !window.repeated(0) && !window.repeated(1);
+        assert !window.repeated(200) && !window.repeated(201) && window.repeated(202) && !window.repeated(203);
+        window.discardEvidence();
+        assert !window.repeated(1500);
+        var net=new Accuracy.Network();
+        for(int ping:new int[]{39,40,41,42})net.sample(ping);
+        assert !net.spike(50,55) && net.spike(80,55);
+        assert Review.decay(8,100,900100,15)==4 && Review.decay(8,100,1800100,15)==2;
+        assert Review.decay(8,100,1800100,0)==8 && Review.decay(7,100,Long.MAX_VALUE,1)==0;
+        assert Calibration.check("Grim | CrystalH test").isEmpty();
+        assert Calibration.check("CRYSTAL | 1/1000 | CrystalH • cycle").equals("CrystalH");
+        assert Calibration.summary(5,3,1).contains("75.0%");
+        assert Calibration.summary(0,0,0).contains("unknown");
+        System.out.println("Precision scenarios passed: 500 variable samples, repeated cycles, lag, decay and labels");
     }
 }

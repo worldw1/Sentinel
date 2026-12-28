@@ -1,0 +1,18 @@
+package dev.sentinel;
+
+import java.util.*;
+
+final class Calibration {
+    static final List<String> TRACKED=List.of("CrystalH","AnchorG","AntiWeaknessB","AutoTotemH");
+    static String check(String detail) {
+        if (detail.startsWith("Grim") || detail.startsWith("Manual")) return "";
+        for (String name:TRACKED)
+            if(detail.startsWith(name+" ") || detail.contains(" | "+name+" "))return name;
+        return "";
+    }
+    static String summary(long total,long valid,long falseFlags) {
+        long rated=valid+falseFlags;
+        return total+" reviews, "+rated+" labeled, "+falseFlags+" false, "+
+            (rated==0?"precision unknown":String.format(Locale.ROOT,"%.1f%% staff-confirmed among labeled",100.0*valid/rated));
+    }
+}

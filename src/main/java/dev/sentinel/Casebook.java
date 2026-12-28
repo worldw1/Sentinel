@@ -13,7 +13,7 @@ final class Casebook {
     static final List<String> checks=List.of("ANCHOR1TICK","ANCHOR2TICK","ANCHOR3TICK","AnchorConsistency",
         "AnchorD","AnchorE","CrystalA","CrystalB","CrystalC","CrystalD","CrystalE","AutoTotem","AutoTotemB",
         "AutoTotemC","AutoTotemD","AutoTotemF","AutoRefill","AutoXP","AutoPot","AutoGap","AutoMend","AutoPearl",
-        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness");
+        "AnchorF","CrystalF","CrystalG","AutoTotemG","AutoPotB","AutoRefillB","MacroA","InventoryMove","AntiWeakness","AnchorG","CrystalH","AntiWeaknessB","AutoTotemH");
     Casebook(Sentinel app){this.app=app;}
     private String family(String detail){
         String key=detail.toLowerCase(Locale.ROOT);
@@ -24,7 +24,16 @@ final class Casebook {
         return "Items";
     }
     void review(Player p,String detail){
+        String check=Calibration.check(detail);
         String key=p.getUniqueId()+".snapshots";
+        String path=p.getUniqueId()+".rating";
+        app.data.set(path,null);
+        if(!check.isEmpty()){
+            String total="calibration."+check+".total";
+            app.data.set(total,app.data.getLong(total)+1);
+            app.data.set(path+".check",check);
+            app.data.set(path+".id",UUID.randomUUID().toString().substring(0,8));
+        }
         var evidence=new ArrayList<>(app.data.getStringList(key));
         evidence.add(0,Instant.now()+" | "+detail+" | "+app.quality.describe(p)+" | "+app.combat.snapshot(p));
         app.data.set(key,new ArrayList<>(evidence.subList(0,Math.min(10,evidence.size()))));
@@ -52,9 +61,17 @@ final class Casebook {
             "Staff notes: "+app.data.getStringList(id+".notes"));
     }
     boolean command(CommandSender s,String sub,String[] a,boolean admin){
-        if(!Set.of("diagnose","connection","timeline","compare","falsepositive","report","compatibility","checks","totemresult").contains(sub))return false;
+        if(!Set.of("calibration","rate","diagnose","connection","timeline","compare","falsepositive","report","compatibility","checks","totemresult").contains(sub))return false;
         if(!admin && !app.allowed(s,"review") && !app.allowed(s,"progress") && !s.hasPermission("sentinel.moderate")){
             s.sendMessage("Staff permission required.");return true;
+        }
+        if(sub.equals("calibration")){
+            for(String name:Calibration.TRACKED){
+                String key="calibration."+name;
+                s.sendMessage(name+" • "+Calibration.summary(app.data.getLong(key+".total"),
+                    app.data.getLong(key+".valid"),app.data.getLong(key+".false")));
+            }
+            return true;
         }
         if(sub.equals("compatibility")){
             for(String name:List.of("GrimAC","TotemGuard","Geyser-Spigot","floodgate")){
@@ -82,6 +99,26 @@ final class Casebook {
         if(p==null){s.sendMessage("Specify an online player.");return true;}
         UUID id=p.getUniqueId();
         switch(sub){
+            case "rate" -> {
+                if(!admin && !s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator permission required.");return true;}
+                String path=id+".rating";
+                String name=app.data.getString(path+".check","");
+                String token=app.data.getString(path+".id","");
+                if(!Calibration.TRACKED.contains(name) || token.isEmpty()){s.sendMessage("Latest review is not eligible.");return true;}
+                if(app.data.contains(path+".label")){s.sendMessage("Already labeled "+app.data.getString(path+".label"));return true;}
+                if(a.length!=4 || !a[2].equals(token) || !List.of("valid","false").contains(a[3])){
+                    s.sendMessage(app.data.getStringList(id+".snapshots").stream().findFirst().orElse("No evidence"));
+                    s.sendMessage("/sentinel rate "+p.getName()+" "+token+" <valid|false>");
+                    return true;
+                }
+                String key="calibration."+name+"."+a[3];
+                app.data.set(key,app.data.getLong(key)+1);
+                app.data.set(path+".label",a[3]+" by "+s.getName());
+                if(a[3].equals("false"))app.data.set(id+".disputed",System.currentTimeMillis());
+                app.dirty=true;
+                app.getLogger().info(s.getName()+" labeled "+name+" "+token+" "+a[3]);
+                s.sendMessage("Recorded "+name+" "+a[3]);
+            }
             case "connection" -> s.sendMessage(app.quality.describe(p));
             case "timeline" -> {
                 var rows=new ArrayList<>(app.data.getStringList(id+".history"));
