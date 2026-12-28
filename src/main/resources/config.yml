@@ -58,3 +58,10 @@ partners:
   endpoint: ''
   name: ''
   public-address: ''
+# Review only by default. Calibrate on staging before considering temporary bans.
+long-review:
+  minimum: 15
+  percent: 95
+  placements: 20
+  auto-tempban: false
+  ban-minutes: 15

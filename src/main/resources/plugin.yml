@@ -34,3 +34,6 @@ permissions:
   sentinel.check.weakness:
     description: Apply temporary Weakness for a manual crystal test
     default: op
+  sentinel.exempt.auto:
+    description: Exempt from optional CombinedMacro temporary bans
+    default: op
