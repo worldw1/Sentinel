@@ -434,4 +434,5 @@ Use a private test server. Grant one non-op review access and another progress a
 With JDK 21 and Gradle 9.2.1 installed, run `sh gradlew clean build`. The verifyCounters task checks timing boundaries, player matching and repeated review cycles. Find the server JAR in build/libs.
 
 Credits given to Bram Totem Guard, Grim Anti-cheat.
+
 Copyright © 2026 worldw1. All rights reserved. See [LICENSE](LICENSE).
