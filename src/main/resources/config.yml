@@ -107,3 +107,8 @@ fight-review:
   # Map exact world names to spawn, excluded, practice, duel or survival.
   # Example: {lobby: spawn, arena: duel, training: practice}
   worlds: {}
+
+# New combat rules only. Disabling shadow allows staff chat reviews only.
+shadow-mode:
+  enabled: true
+  minimum: 100
