@@ -1,3 +1,14 @@
+## 2.1.6
+
+Shadow Mode 2.0 by worldw1 for Paper 1.21.11 and Java 21.
+
+- Adds 15 silent combat rules and refines AutoPearlB by damage source.
+- Groups related observations into cases, filters tick-aligned timing and pauses noisy notifications.
+- Adds a staff queue, per-rule settings, case feedback, longer timelines and nine more observation modes.
+- Adds threshold previews, seven-day reports, aggregate exports, performance monitoring and optional Discord review alerts.
+
+Back up counts.yml and config.yml before upgrading. New rules start silent. Live combined testing with Grim and TotemGuard is pending.
+
 ## 2.1.5
 
 Shadow Mode and staff investigations by worldw1 for Paper 1.21.11 and Java 21.
