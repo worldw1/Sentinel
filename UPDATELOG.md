@@ -1,3 +1,15 @@
+## 2.1.9
+
+Combat review and connection audits by worldw1 for Paper 1.21.11 and Java 21.
+
+- Two new silent observations cover switching between anchors and crystals.
+- Fight timing reviews require three consecutive matches in the current fight. Queue ranking counts a burst of reviews once.
+- Filter /sus gui by priority, watchlist, assignment or stable connection. Sort by newest or priority.
+- Run tickgrid, spread, fightcheck and holds from Timing audits.
+- Preview VPN policy with /sentinel vpnaudit. Optional banned-account hints now require repeat shared days and suppress busy networks.
+
+Back up your settings and counts. VPN blocking stays enabled unless configured otherwise. Live combined-plugin testing remains pending.
+
 ## 2.1.8
 
 Staff review queue by worldw1 for Paper 1.21.11 and Java 21.
