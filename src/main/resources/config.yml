@@ -80,3 +80,21 @@ anchor-precision:
   width-ms: 0.5
   minimum: 20
   percent: 85
+
+# Server observations only. TotemGuard takes precedence over the entire refill group.
+combat-precision:
+  width-ms: 0.5
+  CrystalPrecision: {minimum: 30, percent: 90}
+  CrystalChain: {minimum: 25, percent: 90}
+  CrystalSwitch: {minimum: 30, percent: 90}
+  CrystalBurstB: {minimum: 30, percent: 90}
+  CrystalRotation: {minimum: 30, percent: 90}
+  CrystalTarget: {minimum: 30, percent: 90}
+  CrystalPredict: {minimum: 30, percent: 90}
+  TotemPrecision: {minimum: 15, percent: 85}
+  DoubleHandPrecision: {minimum: 10, percent: 90}
+  TotemSlot: {minimum: 15, percent: 85}
+  TotemReaction: {minimum: 15, percent: 85}
+  TotemSwapBack: {minimum: 15, percent: 85}
+  InventoryClosePrecision: {minimum: 15, percent: 85}
+  TotemSequence: {minimum: 15, percent: 85}
