@@ -38,6 +38,20 @@ final class NetworkPolicy {
                 map.put(lo,hi);
             }
         }
+        BigInteger covered(boolean six){
+            BigInteger total=BigInteger.ZERO;
+            for(var entry:(six?v6:v4).entrySet())
+                total=total.add(entry.getValue().subtract(entry.getKey()).add(BigInteger.ONE));
+            return total;
+        }
+        boolean similarSize(Ranges reference){
+            for(boolean six:new boolean[]{false,true}){
+                BigInteger count=covered(six),baseline=reference.covered(six);
+                if(count.shiftLeft(1).compareTo(baseline)<0||count.compareTo(baseline.shiftLeft(1))>0)return false;
+            }
+            return true;
+        }
+        int intervals(boolean six){return (six?v6:v4).size();}
         boolean contains(InetAddress ip){
             BigInteger n=new BigInteger(1,ip.getAddress());
             var floor=(ip instanceof Inet4Address?v4:v6).floorEntry(n);
