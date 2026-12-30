@@ -52,6 +52,26 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        var timed=new PrecisionSeries();
+        for(int i=0;i<30;i++){
+            assert timed.add(i,i*100000000L,i<3?72000000:50000000+i%2*500000,null);
+            assert !timed.add(i,i*100000000L,1,null);
+        }
+        var r212=timed.report(3000000000L,30,90,500000);
+        assert r212.matches()==27&&r212.strong()&&r212.count()==30;
+        assert !timed.report(3000000000L,30,90,499999).strong();
+        assert !timed.report(3000000000L,31,90,500000).strong();
+        assert timed.report(304000000000L,30,90,500000).count()==0;
+        var paths=new PrecisionSeries();
+        for(int i=0;i<15;i++)paths.add(i,i,0,i<2?"other":"C9>H1");
+        assert paths.report(16,15,85,500000).strong();
+        paths.add(16,16,0,"other");
+        assert !paths.report(17,15,60,500000).strong();
+        var clean=new Trace.Frame(60000000,1,1,0,0,0,1,1,0,0,"A");
+        assert !PrecisionSeries.grouped(clean,10000000);
+        assert PrecisionSeries.grouped(clean,59000000);
+        assert PrecisionSeries.grouped(new Trace.Frame(60000000,1,1,0,0,0,1,1,0,1,"A"),10000000);
+        assert PrecisionSeries.grouped(new Trace.Frame(60000000,2,1,0,0,0,1,1,0,0,"AA"),10000000);
         AnchorPrecision precision=new AnchorPrecision();
         for(int i=0;i<20;i++){
             assert precision.add(i,i*1000000000L, i<3?74000000:49900000+i%2*500000L,i>=3);
