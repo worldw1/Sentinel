@@ -207,6 +207,31 @@ Armour durability | Equipment state | Unsupported as a detector
 Blast protection | Explosion damage calculation | Unsupported as a detector
 Terrain manipulation | Block changes and interactions | Partial
 
+### Combat investigation measurements
+
+Rule | Observation and caution
+---|---
+CrystalAdaptive | Similar crystal timing distributions across fights. Tick grouping can repeat.
+CrystalChainAdvanced | Blast to placement to hit rhythm. Compare server batching.
+CrystalInterrupt | Denied crystal placement to confirmed blast. Check protection plugins.
+CrystalDamageSync | Melee damage dealt to subsequent own crystal blast. Combos are common.
+AnchorAdaptive | Similar anchor timing distributions. Check normal player rhythm.
+AnchorChargePrecision | Placement to charge interval. Tick grouping may dominate.
+AnchorDetonatePrecision | Charge to trigger interval. Check server scheduling.
+SafeAnchorGeometry | Cover direction relative to opponent. Terrain constrains placement.
+SafeAnchorSequence | Cover, charge, latest slot and trigger order. Hotkeys can repeat.
+CombatSwapPrecision | Weapon hit to item selection. Normal hotkeys can be quick.
+AutoTrapPrecision | Multiple nearby trap blocks. Check confined terrain.
+AutoObsidian | Own obsidian to crystal on that block. Building can repeat.
+AutoMendPrecision | XP bottle to repair event. Nearby XP can be unrelated.
+AutoPotionPrecision | Damage to potion use. Compare health and item use duration.
+AutoShield | Damage to shield use. The player might already be blocking.
+CombatRecovery | Denied placement to another combat action. Region rules may interfere.
+
+The 16 additions are heuristic. CrystalInterrupt and CombatRecovery are context only. The adaptive rules compare the latest fight with pooled earlier fights, requiring at least eight samples on each side, similar median, median absolute deviation and percentiles plus the regular timing threshold. A similar distribution does not identify a randomised macro.
+
+Measurements use server events during a recent player melee encounter. Cancelled placements are excluded from success measures. Repetition caused by region protection, hotkeys, other plugins, server batching or routine building deserves manual review. Shield input does not imply a successful block. Nearby experience is not necessarily from the last bottle. Cover direction uses the last melee opponent at trigger time and cannot establish actual blast protection.
+
 ### Behavioural checks in 2.1.3
 
 Check | Server observation

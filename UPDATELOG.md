@@ -1,3 +1,12 @@
+## 2.1.4
+
+Combat investigations by worldw1 for Paper 1.21.11 and Java 21.
+
+- /sentinel investigate Alex now shows a 30-second event timeline, live status, timers, consistency bars, session comparisons, staff tools and check explanations.
+- Sixteen new observations and eight passive modes cover crystal chains, anchor phases, opponent-relative cover, item use and interruptions.
+- Review saved timelines and calibration warnings. Configure world context and individual rules. New observations cannot punish.
+- Updated staff and setup PDFs included. Automated tests cover timing and retention. Live GUI behaviour and combined plugin operation remain unverified.
+
 ## 2.1.3
 
 Behavioural review by worldw1 for Paper 1.21.11 and Java 21.

@@ -1,10 +1,69 @@
-# Sentinel 2.1.3 · Paper 1.21.11
+# Sentinel 2.1.4 · Paper 1.21.11
 
-## Behavioural review by worldw1
+## Combat investigations by worldw1
 
-[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.1.3/Sentinel-2.1.3.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.1.3/Sentinel-2.1.3-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.1.3.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.1.3.pdf)
+[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.1.4/Sentinel-2.1.4.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.1.4/Sentinel-2.1.4-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.1.4.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.1.4.pdf)
 
 These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
+
+## Investigation dashboard
+
+Open /sentinel investigate Alex as an in-game administrator or with sentinel.check. Status, ping, observation countdown and matching fractions refresh every 20 ticks. Red indicates priority review, orange means observe, grey means timing paused and cyan means insufficient active evidence. Bars show matching observations, never a probability of guilt.
+
+- Clock at top left opens a snapshot of the previous 30 seconds in chronological order. Use the arrows or refresh. The live buffer holds up to 1,024 events per online player. It is a server event log, not video or a packet capture.
+- /sentinel timeline Alex [page] shows 12 entries at a time with the newest page first. /sentinel timeline Alex last [page] reads the most recent staff review snapshot, capped at 80 events plus the alert. Each new review replaces that snapshot. The saved copy persists through restarts. /sentinel timeline Alex saved keeps the previous history command for review staff.
+- /sentinel compare Alex sessions shows current and previous crystal and anchor means. Disconnect, reload and shutdown archive summaries with at least three samples per type. Up to 30 dated summaries persist across days. The command shows the latest ten.
+- /sentinel notes Alex [text] lists or adds moderator notes. Keep notes factual and omit personal information. The last ten entries are retained. The moderator export includes the live timeline and last saved review.
+- /sentinel explain CrystalPrecision shows a rule description and staff feedback. /sentinel compatibility shows integration status. Left click a rule for help. Administrators can right click the same rule twice to change it. Five or more staff labels with at least one third marked false trigger a noise warning, never automatic retuning.
+- Use /sentinel return after spectating. Only moderators or administrators can export, spectate, edit notes or change watchlist membership.
+
+### New passive observations
+
+Use /sentinel check Alex followed by one mode. The first seven last 300 ticks. Extended lasts 6,000 ticks, approximately five minutes at 20 TPS. Use /sentinel check Alex stop to cancel.
+
+Mode | Report
+---|---
+adaptive | Crystal and anchor distribution comparison
+sequence | Last 24 eligible measurements in order plus repeated action sequences
+geometry | Relative anchor cover and nearby trap placement
+chain | Crystal combinations and obsidian base timing
+damage | Damage responses and weapon switches
+defensive | Item use and protective sequences
+interruption | Cancelled placements and later actions
+extended | Longer observation with network quality and current precision profile
+
+The extended report uses bounded series. It does not extend the live timeline beyond 30 seconds. A teleport, disconnect or reload can interrupt a sample.
+
+### World context and integrations
+
+Set fight-review.worlds to a map of exact world names, for example {lobby: spawn, practice1: practice, arena: duel}. Unmapped worlds use survival. Spawn and excluded suppress fight-review scoring only. Practice adds ten required observations. Duel labels the context. This does not auto-detect arena plugins or disable other checks. Run /sentinel reload after editing.
+
+Grim retains movement, velocity, reach and packet enforcement. No new totem checks are added. Existing TotemGuard suppression remains active when detected. The new reviews never ban or kick. Live compatibility and alert accuracy still need server validation.
+
+### Combat investigation measurements
+
+Rule | Observation and caution
+---|---
+CrystalAdaptive | Similar crystal timing distributions across fights. Tick grouping can repeat.
+CrystalChainAdvanced | Blast to placement to hit rhythm. Compare server batching.
+CrystalInterrupt | Denied crystal placement to confirmed blast. Check protection plugins.
+CrystalDamageSync | Melee damage dealt to subsequent own crystal blast. Combos are common.
+AnchorAdaptive | Similar anchor timing distributions. Check normal player rhythm.
+AnchorChargePrecision | Placement to charge interval. Tick grouping may dominate.
+AnchorDetonatePrecision | Charge to trigger interval. Check server scheduling.
+SafeAnchorGeometry | Cover direction relative to opponent. Terrain constrains placement.
+SafeAnchorSequence | Cover, charge, latest slot and trigger order. Hotkeys can repeat.
+CombatSwapPrecision | Weapon hit to item selection. Normal hotkeys can be quick.
+AutoTrapPrecision | Multiple nearby trap blocks. Check confined terrain.
+AutoObsidian | Own obsidian to crystal on that block. Building can repeat.
+AutoMendPrecision | XP bottle to repair event. Nearby XP can be unrelated.
+AutoPotionPrecision | Damage to potion use. Compare health and item use duration.
+AutoShield | Damage to shield use. The player might already be blocking.
+CombatRecovery | Denied placement to another combat action. Region rules may interfere.
+
+The 16 additions are heuristic. CrystalInterrupt and CombatRecovery are context only. The adaptive rules compare the latest fight with pooled earlier fights, requiring at least eight samples on each side, similar median, median absolute deviation and percentiles plus the regular timing threshold. A similar distribution does not identify a randomised macro.
+
+Measurements use server events during a recent player melee encounter. Cancelled placements are excluded from success measures. Repetition caused by region protection, hotkeys, other plugins, server batching or routine building deserves manual review. Shield input does not imply a successful block. Nearby experience is not necessarily from the last bottle. Cover direction uses the last melee opponent at trigger time and cannot establish actual blast protection.
 
 ## Player investigations
 
@@ -38,7 +97,7 @@ Combat, utility and inventory patterns are grouped. Signals within two ticks can
 
 Grim retains movement, reach, aim and packet verdicts. TotemGuard suppresses InventoryRhythm and the seven Sentinel refill measurements when enabled. Keep the separate optional flight kick off when Grim handles enforcement.
 
-### Behavioural checks in 2.1.3
+### Behavioural checks introduced in 2.1.3
 
 Check | Server observation
 ---|---
@@ -123,9 +182,9 @@ One eligible cycle per server tick is scored. Health checks apply at placement, 
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
-## Sentinel 2.1.3 by worldw1
+## Sentinel 2.1.4 by worldw1
 
-[Staff handbook](worldw1-Sentinel-Staff-2.1.3.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.3.pdf)
+[Staff handbook](worldw1-Sentinel-Staff-2.1.4.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.4.pdf)
 
 The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
 
@@ -133,7 +192,7 @@ The new combat and collision diagnostics have not been validated in live gamepla
 
 [Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
-Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.3 PDFs below. Older automatic ban instructions no longer apply.
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.4 PDFs below. Older automatic ban instructions no longer apply.
 
 ### 2.1 diagnostic workflow
 
@@ -175,7 +234,7 @@ L1 means observe. L2 means two recent review families. L3 adds multiple PvP enco
 
 ## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.3.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.3.pdf)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.4.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.4.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -223,8 +282,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.3.pdf) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.3.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.4.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.4.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
@@ -350,14 +409,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-2.1.3.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.1.4.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-2.1.3-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.3** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.1.4-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.4** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.3.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.4.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
@@ -379,7 +438,7 @@ With TotemGuard 2.1.4 installed, leave its API enabled and check `/sentinel comp
 | `/sentinel compatibility` | Plugin versions, Grim listener, Bedrock identity APIs and TotemGuard listener status |
 | `/sentinel connection Alex` | Ping, maximum adjacent ping change, last tick duration, TPS and pause reason |
 | `/sentinel diagnose Alex` | Recent evidence, sample ratios, previous-session snapshot and staff notes |
-| `/sentinel timeline Alex` | Up to 27 recorded entries, oldest first |
+| `/sentinel timeline Alex` | Live event timeline. Append saved for historical reviews |
 | `/sentinel compare Alex` | Current rolling metrics alongside the previous session's last available snapshot |
 | `/sentinel falsepositive Alex optional reason` | Annotate the latest evidence and mark priority inconclusive for five minutes |
 | `/sentinel report Alex` | Save the diagnosis and timeline in plugins/Sentinel/exports |
