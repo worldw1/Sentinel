@@ -21,7 +21,11 @@ final class VpnFeed {
             if(six)v6++;else v4++;
         }
         if(v4<1000||v6<100)throw new IllegalArgumentException();
-        return new NetworkPolicy.Ranges(lines);
+        var candidate=new NetworkPolicy.Ranges(lines);
+        try{
+            if(!candidate.similarSize(NetworkPolicy.bundled()))throw new IllegalArgumentException("Unexpected address coverage");
+        }catch(IOException e){throw new UncheckedIOException(e);}
+        return candidate;
     }
     static NetworkPolicy.Ranges update(Path file)throws Exception{
         List<String> rows=new ArrayList<>();
@@ -34,7 +38,7 @@ final class VpnFeed {
                     byte[] bytes=body.readNBytes(2000001);
                     if(bytes.length>2000000)throw new IOException();
                     String text=new String(bytes,StandardCharsets.US_ASCII);
-                    if(text.contains(":")!=version.equals("ipv6"))throw new IOException();
+                    if(text.lines().filter(x->!x.isBlank()).anyMatch(x->x.contains(":")!=version.equals("ipv6")))throw new IOException();
                     text.lines().map(String::strip).filter(x->!x.isEmpty()).forEach(rows::add);
                 }
             }
