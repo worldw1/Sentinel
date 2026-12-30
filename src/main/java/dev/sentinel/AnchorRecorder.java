@@ -21,6 +21,7 @@ final class AnchorRecorder implements Listener {
         long start,charge,click;
         int tick,clickTick;
         boolean healthy;
+        long coverTime;
         Location cover;
         Material material;
     }
@@ -52,7 +53,7 @@ final class AnchorRecorder implements Listener {
             for(BlockFace face:SIDES){
                 Attempt a=pending.get(at.clone().add(face.getModX(),face.getModY(),face.getModZ()));
                 if(a!=null&&a.owner.equals(p.getUniqueId())&&Bukkit.getCurrentTick()-a.tick<5){
-                    a.cover=at;a.material=b.getType();a.healthy&=eligible(p);
+                    a.coverTime=now;a.cover=at;a.material=b.getType();a.healthy&=eligible(p);
                 }
             }
         }
@@ -86,6 +87,8 @@ final class AnchorRecorder implements Listener {
         app.data.set(key,new ArrayList<>(recent.subList(0,Math.min(50,recent.size()))));
         app.investigation.event(p,"anchor",detail);
         if(!scored)return;
+        String side=cover?(a.cover.getBlockX()-at.getBlockX())+","+(a.cover.getBlockY()-at.getBlockY())+","+(a.cover.getBlockZ()-at.getBlockZ()):"";
+        app.fights.anchor(p,a.start,a.charge,a.click,cover?a.coverTime:0,side);
         var all=h.band(a.click,false,width);
         var safe=h.band(a.click,true,width);
         boolean special=cover&&app.enabled("SafeAnchorPrecision")&&safe.strong(elapsed,minimum,percent);

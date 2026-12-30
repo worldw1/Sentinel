@@ -32,6 +32,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
     final Diagnostics diagnostics=new Diagnostics(this);
+    final FightReview fights=new FightReview(this);
     final CombatPrecision precision=new CombatPrecision(this);
     final AnchorRecorder recorder=new AnchorRecorder(this);
     final Investigation investigation=new Investigation(this);
@@ -49,7 +50,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     boolean enabled(String check){return !analysis.disabled.contains(check);}
     final Tools tools=new Tools(this);
     final Analysis analysis=new Analysis(this);
-    private final Panel panel = new Panel(this);
+    final Panel panel = new Panel(this);
     private final Map<UUID,Float> directions=new HashMap<>();
     private final Set<UUID> muted = new HashSet<>();
     private File file;
@@ -71,7 +72,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.start();
         diagnostics.start();
-        for(Listener listener:List.of(precision,recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(fights,precision,recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -92,6 +93,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             monitor.tick(tick);
             recorder.expire(tick);
             precision.tick(tick);
+            fights.tick(tick);
             anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
@@ -119,6 +121,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         investigation.configure();
         recorder.configure();
         precision.configure();
+        fights.configure();
         bursts.clear();
         manualWeakness.reset();
         weakness.reset();
@@ -213,6 +216,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Crystal tracked=crystals.remove(id);
         if (tracked!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
+            if(player!=null)fights.crystal(player);
             if(player!=null)precision.confirmed(player,id,h.nanos());
             if(player!=null)investigation.broken(player,h.nanos());
             if(player!=null)sessions.crystal(player,h.nanos());
@@ -261,6 +265,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         String id=p.getUniqueId().toString();
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
+        if(review&&!lower.startsWith("grim"))fights.prior(p);
         if(review)precision.existingReview(p,lower);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
@@ -312,11 +317,15 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
             sub="export";
         }
+        if(fights.command(s,sub,args))return true;
         if(precision.command(s,sub,args,admin))return true;
         if(investigation.command(s,sub,args,admin))return true;
         if(services.command(s,sub,args,admin))return true;
         if(sessions.command(s,sub,args,admin))return true;
         if(bursts.command(s,sub,args,admin))return true;
+        if(sub.equals("check")&&args.length==3&&Set.of("timinghotbar","timingreaction").contains(args[2].toLowerCase(Locale.ROOT))){
+            return timing.command(s,sub,new String[]{args[0],args[1],args[2].substring(6)});
+        }
         if(timing.command(s,sub,args))return true;
         if(cases.command(s,sub,args,admin))return true;
         if(tools.run(s,sub,args,admin))return true;
@@ -422,6 +431,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("Totems "+(totems.external()?"handled by TotemGuard":"active")+" • /sentinel check <player>");
                     s.sendMessage("/sentinel diagnose • connection • timeline • compare • falsepositive • report • compatibility • checks • totemresult");
                     s.sendMessage("/sentinel top • watchlist • evidence • export • spectate • return • freeze • unfreeze • reset");
+                    s.sendMessage("/sentinel investigate <player> • case • verdict");
                     s.sendMessage("/sentinel gui • alerts • inspect <player> • logs <player>");
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");

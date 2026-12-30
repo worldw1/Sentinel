@@ -86,6 +86,7 @@ final class Quality implements Listener {
         var net=links.get(p.getUniqueId());
         return net==null?"—":String.format(Locale.ROOT,"%.1f",net.pings.stream().mapToInt(x->x).average().orElse(0));
     }
+    int jitter(Player p){var n=links.get(p.getUniqueId());return n==null?0:n.jitter();}
     String describe(Player p){
         Accuracy.Network n=links.get(p.getUniqueId());
         String reason=reason(p);
