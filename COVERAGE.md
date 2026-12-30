@@ -1,5 +1,42 @@
 # Sentinel 2.1 coverage by worldw1
 
+## What's new in 2.1.9
+
+Open `/sus gui`. The hopper cycles through all, priority, watched, assigned to you, unassigned and stable connections. Right click to cycle back. The clock switches between priority and newest. Search with `/sus gui Alex`. If the player in a slot changes while you click, select them again.
+
+**Two new silent checks.** AnchorToCrystal measures time from a trigger to the placement of the next confirmed crystal, grouped by hit interval. CrystalToAnchor measures time from a confirmed blast to the placement of the next completed anchor, grouped by cover order. Both use the combat event stream and start in Shadow Mode. Neither issues automatic punishment. Grim handles movement and TotemGuard retains refill analysis.
+
+Fight-series timing reviews require two fights with at least three matching samples each and a current streak of at least three. Windows dominated by tick timing stay out of fight-series notifications. Five-second review bursts count once in the queue. The underlying event log still includes individual events. These are review criteria, not proof of automation.
+
+### Passive timing audits
+
+Use `/sentinel investigate Alex`, open the spyglass and select Timing audits. Or run `/sentinel check Alex MODE` with one of these modes. Each lasts 90 seconds at 20 TPS. Reports cover up to 160 eligible observations per series during that interval.
+
+| Mode | What to check |
+| --- | --- |
+| tickgrid | Share of intervals within 1.5 ms of a 50 ms boundary. At 90% or more, tick timing dominates. |
+| fightcheck | Number of fights and how many supplied at least three observations. This counts samples, not confirmed matches. |
+| spread | Median and middle half of crystal, anchor and covered-anchor timings. Fewer than ten samples are labelled small. |
+| holds | Ticks excluded for connection issues, grouped actions, context or server load. |
+
+### Connection audits
+
+Use `/sentinel vpnaudit` or the shield in /sus gui with sentinel.alt. It previews listed VPN denials for visible online players without kicking anyone. /sentinel vpncheck Alex explains exceptions. /sentinel vpn reports simulated denials, source and cache download time when available. A cache over 48 hours old is marked stale.
+
+Merge these options into config.yml and run /sentinel reload.
+
+```yaml
+vpn:
+  audit-only: false
+alt:
+  min-shared-days: 2
+  shared-network-size: 5
+```
+
+Set audit-only to true with vpn.enabled true to count would-be denials while permitting VPN joins. Other login rules, including connection caps, remain independent. The bundled list is a snapshot. Audit mode cannot identify unlisted VPNs.
+
+With alt.ban-alerts enabled, a private hint requires the same network on at least two common UTC dates by default. Five or more accounts on that network suppress the hint. Reconnecting on one day counts once. Older records supply only their last known date until new visits accumulate. /sentinel alt Alex shows shared dates as a count. Dates do not establish simultaneous play or common ownership. No network information contributes to combat priority.
+
 ## Staff review queue
 
 Run `/sus gui` to see visible online players. Filter names with `/sus gui Alex`. The grid refreshes every second. Hover for counts, assignment, ping and timing distribution. Left click to investigate with sentinel.check or right click for history. The queue requires sentinel.sus, the review role or administrator access. Use /sentinel sus if another plugin owns /sus.
@@ -16,7 +53,7 @@ Run `/sus gui` to see visible online players. Filter names with `/sus gui Alex`.
 | Compare staff-confirmed and dismissed results | `/sentinel accuracy` with moderator access |
 | List shared networks or check one connection | `/alts 2` for page two or `/sentinel vpncheck Alex` with sentinel.alt |
 
-A review or three separate progress bursts qualifies by default. Events within five seconds count as one burst. Priority requires at least two groups among crystal, anchor and utility actions in separate bursts. Ties use review count then recency. Entries expire after flags.active-minutes (10 by default). Watched players get a persistent marker and eligible staff can receive extra notices at most once per 15 seconds. Watching does not raise priority.
+A review or three separate progress bursts qualifies by default. Events within five seconds count as one burst. Priority requires at least two groups among crystal, anchor and utility actions in separate bursts. Ties use review burst count then recency. Entries expire after flags.active-minutes (10 by default). Watched players get a persistent marker and eligible staff can receive extra notices at most once per 15 seconds. Watching does not raise priority.
 
 Routed Grim, airborne Simulation and totem signals, network matches, silent samples and login refusals do not add priority. New events during poor connection quality, grouped packets or server lag are marked held in /flags and excluded from the queue. This filter does not change existing alerts or enforcement. Keep flight.kick false when Grim handles movement enforcement. TotemGuard retains refill checks.
 
@@ -122,7 +159,7 @@ shadow-mode:
     AnchorMacroC: shadow
 ```
 
-The 15 additions default to shadow even on upgraded servers. Per-rule shadow, review and disabled override the fallback for older Shadow Mode rules. Review permits local staff alerts. Enable discord separately for the combat webhook. Use /sentinel test for a test message. The new rules cannot punish players. Grim retains movement and packet enforcement. TotemGuard pauses inventory sync and refill analysis.
+The 17 additions default to shadow even on upgraded servers. Per-rule shadow, review and disabled override the fallback for older Shadow Mode rules. Review permits local staff alerts. Enable discord separately for the combat webhook. Use /sentinel test for a test message. The new rules cannot punish players. Grim retains movement and packet enforcement. TotemGuard pauses inventory sync and refill analysis.
 
 A qualifying window requires at least two fights with three matches each. One primary case is retained per player per fight with a 1,200-tick cooldown. Related signals share the case. An early silent result can suppress a later notification in that fight. Recovery observations and windows with at least 90% of intervals within 1.5 ms of a 50 ms tick boundary stay out of alerts. The simulator only applies sample thresholds to retained primary cases. It cannot estimate accuracy or reconstruct discarded events.
 
