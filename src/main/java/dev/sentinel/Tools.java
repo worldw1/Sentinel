@@ -87,6 +87,7 @@ final class Tools implements Listener {
         if(sub.equals("watchlist") && args.length==1){s.sendMessage("Watchlist • "+watchlist());return true;}
         if(args.length<2){s.sendMessage("Specify a player.");return true;}
         Player p=Bukkit.getPlayerExact(args[1]);
+        if(p!=null&&s instanceof Player viewer&&!viewer.canSee(p)){s.sendMessage("Unknown player.");return true;}
         String id=p!=null?p.getUniqueId().toString():app.data.getKeys(false).stream()
             .filter(k->args[1].equalsIgnoreCase(app.data.getString(k+".name"))).findFirst().orElse(null);
         if(id==null){s.sendMessage("Unknown player.");return true;}
@@ -98,17 +99,17 @@ final class Tools implements Listener {
                 lines.add("Owner "+app.data.getString(id+".owner","unassigned"));
                 lines.add("Bookmark");lines.addAll(app.data.getStringList(id+".bookmark"));
                 lines.add("Saved review timeline");lines.addAll(app.data.getStringList(id+".lastTimeline"));lines.addAll(app.data.getStringList(id+".after"));
-                if(p!=null){lines.add("Last 30 seconds");lines.addAll(app.desk.timeline(p));}
+                lines.addAll(app.desk.timing(uuid));lines.addAll(app.data.getStringList(id+".combatSessions"));
+                app.staffWatch.history(uuid).forEach(lines::add);
+                if(p!=null){
+                    lines.add(app.quality.describe(p));lines.add("Last 180 seconds");lines.addAll(app.desk.timeline(p,180));
+                    app.lab.cases(p).stream().limit(20).map(app.lab::describe).forEach(lines::add);
+                }
             }
             if(sub.equals("export")&&p!=null)lines.addAll(app.fights.lines(p,12000,"case"));
             if(sub.equals("export")&&p!=null)lines.addAll(app.precision.lines(p,"patterns"));
             if(sub.equals("evidence"))lines.stream().limit(10).forEach(s::sendMessage);
-            else try{
-                Path dir=Files.createDirectories(app.getDataFolder().toPath().resolve("exports"));
-                Path file=dir.resolve(id+"-"+System.currentTimeMillis()+".txt");
-                Files.write(file,lines,StandardOpenOption.CREATE_NEW);
-                s.sendMessage("Saved exports/"+file.getFileName());
-            }catch(IOException ex){s.sendMessage("Could not save report.");}
+            else app.lab.export(s,id+"-evidence",lines);
             return true;
         }
         if(sub.equals("reset")){

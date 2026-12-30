@@ -93,9 +93,50 @@ final class Panel implements Listener {
         v.inventory.setItem(14,item(Material.CLOCK,"Network",app.quality.describe(target),true));
         v.inventory.setItem(34,item(Material.BARRIER,"Stop sample",app.fights.remaining(staff,target),false));
     }
+    void sus(Player staff,String search,int page){
+        if(!app.staffWatch.access(staff))return;
+        View v=new View();v.tab=107;v.target=staff.getUniqueId();v.page=page;v.confirm=search;
+        drawSus(staff,v);staff.openInventory(v.inventory);
+    }
+    private void drawSus(Player staff,View v){
+        v.inventory.clear();v.names.clear();
+        String query=v.confirm.toLowerCase(Locale.ROOT);
+        var list=app.staffWatch.queue(staff,false).stream().filter(r->r.name().toLowerCase(Locale.ROOT).contains(query)).toList();
+        v.page=Math.min(v.page,Math.max(0,(list.size()-1)/36));
+        button(v,4,Material.COMPASS,"Suspects • "+list.size()+" • page "+(v.page+1),"/sus gui <name> | Left click to inspect | Right click for history",null);
+        int offset=v.page*36;
+        for(int i=offset;i<Math.min(list.size(),offset+36);i++){
+            var row=list.get(i);Player p=Bukkit.getPlayer(row.id());if(p==null)continue;
+            String lore=row.rule()+" | "+row.events()+" flags • "+row.reviews()+" reviews • "+row.groups()+" groups | "+app.quality.describe(p)+
+                " | Assigned to "+app.data.getString(row.id()+".owner","nobody")+" | Watchlist "+app.data.contains("watchlist."+row.id())+
+                " | "+String.join(" | ",app.desk.timing(row.id()));
+            button(v,9+i-offset,row.priority()?Material.RED_CONCRETE:Material.ORANGE_CONCRETE,p.getName(),lore,row.id().toString());
+        }
+        if(list.isEmpty())button(v,22,Material.PAPER,"No matching players","Queue updates automatically",null);
+        if(offset>0)button(v,45,Material.ARROW,"Earlier","Previous page",null);
+        if(offset+36<list.size())button(v,53,Material.ARROW,"More","Next page",null);
+        button(v,49,Material.SUNFLOWER,"Clear search","Show all online suspects",null);
+        if(app.allowed(staff,"admin")||staff.hasPermission("sentinel.moderate"))button(v,48,Material.COMPARATOR,"Feedback","Staff-confirmed results","accuracy");
+        if(canCheck(staff))button(v,47,Material.BOOK,"Staff assignments","Active observations","staff");
+        if(app.staffWatch.networkAccess(staff))button(v,51,Material.NAME_TAG,"Shared networks","Private lookup","alts");
+    }
+    private void clickSus(Player staff,View v,int slot,boolean right){
+        if(!app.staffWatch.access(staff)){staff.closeInventory();return;}
+        if(slot==49){sus(staff,"",0);return;}
+        if((slot==45||slot==53)&&v.inventory.getItem(slot)!=null){sus(staff,v.confirm,v.page+(slot==45?-1:1));return;}
+        String id=v.names.get(slot);if(id==null)return;
+        if(slot==47||slot==48||slot==51){staff.closeInventory();staff.performCommand(slot==48?"sentinel accuracy":slot==47?"sentinel staff":"sentinel:alts");return;}
+        Player p=Bukkit.getPlayer(UUID.fromString(id));if(p==null||!staff.canSee(p))return;
+        if(!right&&canCheck(staff))investigate(staff,p,null);
+        else{staff.closeInventory();app.staffWatch.sus(staff,new String[]{"history",p.getName()});}
+    }
     void refresh(){
         for(Player staff:Bukkit.getOnlinePlayers()){
             if(!(staff.getOpenInventory().getTopInventory().getHolder() instanceof View v)||v.tab<100)continue;
+            if(v.tab==107){
+                if(!app.staffWatch.access(staff))staff.closeInventory();else drawSus(staff,v);
+                continue;
+            }
             Player target=Bukkit.getPlayer(v.target);
             if(!canCheck(staff)||target==null||!staff.canSee(target)){staff.closeInventory();continue;}
             if(v.tab==100)live(v,staff,target);
@@ -158,6 +199,12 @@ final class Panel implements Listener {
             }
             if(list.isEmpty())button(v,4,Material.PAPER,"No retained cases","Waiting for qualifying observations",null);
         }else if(tab==103){
+            button(v,22,Material.CLOCK,"180 seconds","Extended timeline","replay "+name+" 180");
+            if(app.staffWatch.access(staff))button(v,23,Material.COMPASS,"Suspicion queue","Browse online players","sus gui");
+            if(app.staffWatch.networkAccess(staff)){
+                button(v,24,Material.NAME_TAG,"Shared networks","Staff only","alt "+name);
+                button(v,25,Material.SHIELD,"VPN classification","Current connection","vpncheck "+name);
+            }
             button(v,19,Material.PAPER,"Compare rules","Previous and current observations","shadow versions "+name);
             button(v,20,Material.DIAMOND_SWORD,"Defensive","Shield, pearl and item reactions","check "+name+" defensive");
             button(v,21,Material.RESPAWN_ANCHOR,"Safe anchor","Covered cycle timing","check "+name+" safeanchor");
@@ -347,6 +394,7 @@ final class Panel implements Listener {
         int slot=event.getRawSlot();if(slot<0 || slot>=54)return;
         Bukkit.getScheduler().runTask(app,()->{
             if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder()!=v)return;
+            if(v.tab==107){clickSus(p,v,slot,event.isRightClick());return;}
             if(v.tab>=100){action(p,v,slot,event.isRightClick());return;}
             if(!app.allowed(p,"admin")&&!app.allowed(p,"review")&&!app.allowed(p,"progress")){p.closeInventory();return;}
             if(v.target!=null) {

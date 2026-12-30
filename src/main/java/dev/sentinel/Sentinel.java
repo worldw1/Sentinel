@@ -87,7 +87,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(combat,this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
-            if(tick%1200==0)staffWatch.expire();
+            if(tick%1200==0){staffWatch.expire();staffWatch.refresh();}
+            if(tick%100==0)staffWatch.tick();
             quality.tick(tick);
             bursts.tick(tick);
             timing.tick(tick);
@@ -324,6 +325,12 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(cmd.getName().equalsIgnoreCase("alts")){staffWatch.allLinks(s,args);return true;}
+        if(sub.equals("vpncheck")){staffWatch.vpncheck(s,args);return true;}
+        if(sub.equals("accuracy")){staffWatch.feedback(s);return true;}
+        if(sub.equals("staff")){staffWatch.assignments(s);return true;}
+        if(cmd.getName().equalsIgnoreCase("sus")){staffWatch.sus(s,args);return true;}
+        if(sub.equals("sus")){staffWatch.sus(s,Arrays.copyOfRange(args,1,args.length));return true;}
         if(cmd.getName().equalsIgnoreCase("flags")){staffWatch.show(s,args);return true;}
         if(sub.equals("flags")){staffWatch.show(s,Arrays.copyOfRange(args,1,args.length));return true;}
         if(sub.equals("alt")||sub.equals("alts")){staffWatch.linked(s,args);return true;}
@@ -403,9 +410,13 @@ public final class Sentinel extends JavaPlugin implements Listener {
             Player p = Bukkit.getPlayerExact(args[1]);
             String id = p!=null ? p.getUniqueId().toString() : data.getKeys(false).stream()
                 .filter(k -> args[1].equalsIgnoreCase(data.getString(k+".name"))).findFirst().orElse(null);
-            if (id==null) { s.sendMessage("No stored player with that name."); return true; }
+            if (id==null||p!=null&&s instanceof Player v&&!v.canSee(p)) { s.sendMessage("No stored player with that name."); return true; }
             s.sendMessage("§bSentinel • "+args[1]+combat.context(p));
             s.sendMessage(analysis.summary(UUID.fromString(id)));
+            if(sub.equals("inspect")&&staffWatch.access(s)){
+                staffWatch.profile(s,UUID.fromString(id));
+                if(p!=null)s.sendMessage(quality.describe(p));
+            }
             if (!sub.equals("stats")) data.getStringList(id+".history").stream().limit(8).forEach(s::sendMessage);
             if (sub.equals("logs")) return true;
             for (Kind k:Kind.values()) s.sendMessage(k+" "+count(id+"."+k)+"/"+targets.get(k)
