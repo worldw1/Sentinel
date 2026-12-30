@@ -98,3 +98,9 @@ combat-precision:
   TotemSwapBack: {minimum: 15, percent: 85}
   InventoryClosePrecision: {minimum: 15, percent: 85}
   TotemSequence: {minimum: 15, percent: 85}
+
+# Applies only to behavioural checks across separate PvP encounters.
+fight-review:
+  minimum: 20
+  percent: 90
+  width-micros: 2000
