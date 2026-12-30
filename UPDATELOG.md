@@ -1,3 +1,14 @@
+## 2.1.7
+
+Network access and staff flag history by worldw1 for Paper 1.21.11.
+
+- Known VPN ranges are blocked before login by default. Configure exceptions before deployment.
+- /sentinel alt Alex shows possible shared networks without revealing addresses.
+- /flags shows recent alerts, active counts, check names and paged history. /sentinel flags is an alias.
+- No external address lookup or automatic alt punishment.
+
+Check proxy forwarding on staging. Protect network.key and counts.yml. See README for configuration and data retention.
+
 ## 2.1.6
 
 Shadow Mode 2.0 by worldw1 for Paper 1.21.11 and Java 21.
