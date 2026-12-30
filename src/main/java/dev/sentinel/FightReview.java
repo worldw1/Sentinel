@@ -18,7 +18,7 @@ final class FightReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Watch> watches=new HashMap<>();
-    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds");
+    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing");
     private static final class Network {
         final Map<String,Integer> reasons=new TreeMap<>();
         final Deque<String> sequence=new ArrayDeque<>();
@@ -79,6 +79,12 @@ final class FightReview implements Listener {
     private void add(State s,String k,String action,long delta){
         if(s==null||app.lab.busy||!enabled(k)||delta<0||delta>2_000_000_000L||s.pending.size()>=48)return;
         s.pending.add(new Candidate(k,new FightSeries.Point(Bukkit.getCurrentTick(),s.fight,action,delta/1000)));
+    }
+    private void pair(State s,String key,String path,long first,long second){
+        if(!enabled(key)||app.lab.busy||first<0||second<0||first>2000000000L||second>2000000000L||s.pending.size()>=48)return;
+        long firstUs=first/1000;
+        String action=path+" first band "+(firstUs/width)*width+"µs";
+        s.pending.add(new Candidate(key,new FightSeries.Point(Bukkit.getCurrentTick(),s.fight,action,second/1000,firstUs)));
     }
     private String band(Player p){return p.getHealth()<10?"low HP":"normal HP";}
     private void transition(State s,String kind,long at){
@@ -177,6 +183,8 @@ final class FightReview implements Listener {
         s.base=null;
         if(cycle!=null){
             s.base=cycle.base;
+            if(cycle.previous!=0&&cycle.previous==s.blast&&s.previous.equals("crystal"))
+                pair(s,"CrystalPhasePair","replace / hit",cycle.at-cycle.previous,elapsed);
             if(s.previous.equals("anchor")&&s.transition==s.anchor&&cycle.at>=s.anchor)
                 add(s,"AnchorToCrystal","hit "+Math.round(elapsed/5e6)*5+"ms",cycle.at-s.anchor);
             add(s,"CrystalPredictC","after "+s.previous,elapsed);
@@ -203,6 +211,9 @@ final class FightReview implements Listener {
     void anchor(Player p,long start,long charge,long trigger,long cover,String side,org.bukkit.Location at){
         State s=recent(p);if(s==null||!healthy(p))return;
         String path=cover==0?"charge-trigger":cover<charge?"cover-charge-trigger":"charge-cover-trigger";
+        pair(s,"AnchorPhasePair",path,charge-start,trigger-charge);
+        if(cover>=start&&cover<=trigger&&cover!=0)
+            pair(s,"SafeAnchorPhasePair",path,cover-start,trigger-cover);
         if(s.previous.equals("crystal")&&s.transition==s.blast&&start>=s.blast)
             add(s,"CrystalToAnchor",path,start-s.blast);
         if(s.anchor!=0)add(s,"AnchorChain","trigger-place",start-s.anchor);
@@ -505,7 +516,8 @@ final class FightReview implements Listener {
             if(!mode.equals("holds")){
                 int now=Bukkit.getCurrentTick();List<String> audit=new ArrayList<>();
                 if(s!=null)s.series.forEach((key,series)->{
-                    if(!enabled(key)||!(key.equals("CrystalAdaptive")||key.equals("AnchorAdaptive")||key.equals("SafeAnchorSequence")))return;
+                    if(!enabled(key))return;
+                    if(mode.equals("phasepairs")?!key.endsWith("PhasePair"):!Set.of("CrystalAdaptive","AnchorAdaptive","SafeAnchorSequence").contains(key))return;
                     String line=series.audit(now,now-w.start+1,mode);
                     if(!line.isEmpty())audit.add(key+" • "+line);
                 });
