@@ -3,8 +3,12 @@ package dev.sentinel;
 import java.util.*;
 
 final class Suspects {
-    record Entry(UUID id,String name,int reviews,int events,String rule,long latest,int groups){
-        boolean priority(){return groups>=2;}
+    record Entry(UUID id,String name,int reviews,int events,String rule,long latest,int bursts,List<String> families){
+        int groups(){return families.size();}
+        String explanation(){
+            return bursts+" bursts • "+reviews+" with reviews • groups "+(families.isEmpty()?"none":String.join(", ",families));
+        }
+        boolean priority(){return groups()>=2;}
     }
     static String family(String rule){
         String r=rule.toLowerCase(Locale.ROOT);
@@ -43,7 +47,7 @@ final class Suspects {
         List<Entry> result=new ArrayList<>();
         groups.forEach((id,g)->{
             if(g.reviews>0||g.bursts>=minimum)
-                result.add(new Entry(id,g.latest.player(),g.reviews,g.events,g.latest.rule(),g.latest.time(),g.evidence.size()));
+                result.add(new Entry(id,g.latest.player(),g.reviews,g.events,g.latest.rule(),g.latest.time(),g.bursts,g.evidence.stream().sorted().toList()));
         });
         result.sort(Comparator.comparing(Entry::priority).reversed().thenComparing(Comparator.comparingInt(Entry::reviews).reversed())
             .thenComparing(Comparator.comparingLong(Entry::latest).reversed()).thenComparing(Entry::name));
