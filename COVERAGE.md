@@ -1,14 +1,79 @@
 # Sentinel 2.1 coverage by worldw1
 
-## Shadow Mode
+## Shadow Mode 2.0
 
-Open `/sentinel investigate Alex` and click the head or spyglass. The new rules collect local evidence by default. They never add violations, punish players or send Discord alerts. Existing checks keep their own settings.
+Run `/sentinel shadow dashboard` or `/sentinel cases`. Select a player and open the spyglass. The queue shows visible online players with pending counts and staff assignments. The archive holds up to 500 cases across the server for up to 30 days. Each stores up to 40 preceding events. Live timelines are server events, not video.
+
+| Staff task | Command |
+| --- | --- |
+| Read case history | `/sentinel shadow history Alex` or `/sentinel evidence Alex` |
+| Inspect a saved case | `/sentinel shadow case SNT-1` |
+| Label a case once | `/sentinel shadow case SNT-1 valid` or replace valid with false |
+| Select a live timeline | `/sentinel replay Alex 30`, 60 or 120 |
+| Compare earlier and new rules | `/sentinel shadow versions Alex` |
+| View current and previous session | `/sentinel compare Alex` |
+| Preview a 75-sample minimum | `/sentinel shadow simulate 75` |
+| Seven-day summary or anonymous totals | `/sentinel shadow weekly` or `/sentinel shadow export` |
+| Check processing time and server heap use | `/sentinel performance` |
+| Write a player report | `/sentinel report Alex` |
+
+Use sentinel.check for observation. Add sentinel.moderate for feedback, simulation and exports. Only administrators can change modes. Right click the same rule twice to confirm. Use the case ID when reviewing older alerts.
+
+### Passive checks
+
+Run `/sentinel check Alex MODE`. Use crystaldeep for placement and break cycles, anchordeep for charge and detonation, hotbarpattern for swaps, recoverydeep for interruptions, reactiondeep for defensive responses, consistencydeep for repeated intervals, networkdeep for connection quality or compare for earlier session context. These run for one minute at 20 TPS. Session counts events for 30 minutes with a rolling ten-minute timing view. Forensic watches ten minutes. Safeanchor and defensive remain available. Stop with `/sentinel check Alex stop`.
+
+### Configure review alerts
+
+Merge these options into the existing shadow-mode section in config.yml. Restart after editing. Existing installations can keep minimum or override it with minimum-samples.
+
+```yaml
+shadow-mode:
+  enabled: true
+  minimum: 100
+  history-days: 30
+  case-cap: 500
+  timeline-cap: 2048
+  auto-pause: true
+  discord: false
+  checks:
+    CrystalPredictC: shadow
+    AnchorMacroC: shadow
+```
+
+The 15 additions default to shadow even on upgraded servers. Per-rule shadow, review and disabled override the fallback for older Shadow Mode rules. Review permits local staff alerts. Enable discord separately for the combat webhook. Use /sentinel test for a test message. The new rules cannot punish players. Grim retains movement and packet enforcement. TotemGuard pauses inventory sync and refill analysis.
+
+A qualifying window requires at least two fights with three matches each. One primary case is retained per player per fight with a 1,200-tick cooldown. Related signals share the case. An early silent result can suppress a later notification in that fight. Recovery observations and windows with at least 90% of intervals within 1.5 ms of a 50 ms tick boundary stay out of alerts. The simulator only applies sample thresholds to retained primary cases. It cannot estimate accuracy or reconstruct discarded events.
+
+After at least ten ratings, a dismissal share of 50% or above pauses notifications on the next dismissal. Review the evidence and confirm a mode change to reset the pause. Rating totals persist. Fight sampling pauses above 48 MSPT or below 18 TPS. The case and event limits bound retained counts, not JVM memory. Session summaries and ratings are separate from expiring cases.
+
+### 2.1.6 observations
+
+- **CrystalPredictC** — Placement to confirmed attack by preceding action
+- **CrystalReplaceB** — Same-base replacement by health band
+- **CrystalChainC** — Explosion to next confirmed hit by placement interval
+- **CrystalRecoveryB** — Denied placement to accepted placement by combat action
+- **CrystalTargetSync** — Opponent change to placement
+- **AnchorMacroC** — Charge and detonation timing by slot
+- **AnchorChainB** — Successive detonations by cover use
+- **SafeAnchorB** — Cover placement by side and charge order
+- **AnchorRecoveryB** — Interrupted anchor placement by combat action
+- **AutoObsidianC** — Base to placement by attack interval
+- **AutoWebC** — Movement to web by distance band
+- **AutoGapC** — Incoming damage to apple consumption by health
+- **AutoShieldC** — Weapon to shield input by health
+- **CombatSequenceC** — Four successive combat actions
+- **HotbarPatternB** — Four hotbar slots by combat action
+- **AutoPearlB** — groups the existing damage response by damage source.
+
+### Existing observations
+
+Open `/sentinel investigate Alex` and click the head or spyglass. The new rules collect local evidence by default. They never add violations or punish players. Existing checks keep their own settings.
 
 - Run `/sentinel check Alex MODE` with prediction, replacement, macro, swap, pearl, shield, itemuse, interruption, consistency, forensic. Forensic watches ten minutes at 20 TPS. The others run for 15 seconds. Stop early with `/sentinel check Alex stop`. Interruption and consistency reuse existing observations. Itemuse includes repair timing alongside the existing AutoMendB check.
 - Use `/sentinel health` for TPS and integrations. Use `/sentinel confidence Alex` for network conditions and the fraction of eligible updates with a qualifying window over 7 and 30 UTC days. Windows overlap. These counts cannot estimate guilt.
-- Read `/sentinel shadow Alex` before labelling the latest qualifying result with `/sentinel shadow Alex valid` or `false`. Labels are advisory. The dashboard shows totals for each rule.
+- Read `/sentinel shadow Alex` before labelling the latest qualifying result with `/sentinel shadow Alex valid` or `false`. Repeated dismissals can pause alerts. The dashboard shows totals for each rule.
 - Use `/sentinel reconstruct Alex` for up to 80 prior events and 40 more over five seconds after the last review. A newer review replaces this capture. Use `/sentinel bookmark Alex` to replace the saved live timeline, `/sentinel search Alex crystal` to search history and snapshots, and `/sentinel assign Alex Sam` to record an online reviewer. Export with `/sentinel evidence Alex export`. Grant sentinel.check for inspection and add sentinel.moderate for labels, assignment, bookmarks and exports.
-- Keep shadow-mode.enabled true during calibration. Set it to false and restart to allow local review chat after shadow-mode.minimum samples (100 by default, range 12 to 160). The fight-review minimum, matching percentage and timing width still apply. At least two fights must each supply three matching events. Use `/sentinel checks CrystalReplace off` as admin to disable one rule.
 - These checks use server events during recent melee combat. Grouped inputs, unhealthy connections and duplicate samples in a tick are filtered. Plugins can still change event timing. Grim retains movement and packet enforcement. TotemGuard pauses CrystalInventorySync. No new refill logic runs.
 
 - **CrystalPredictionB** — Confirmed placement to attack by slot
