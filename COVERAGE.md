@@ -207,6 +207,27 @@ Armour durability | Equipment state | Unsupported as a detector
 Blast protection | Explosion damage calculation | Unsupported as a detector
 Terrain manipulation | Block changes and interactions | Partial
 
+### Behavioural checks in 2.1.3
+
+Check | Server observation
+---|---
+CrystalRhythm | Gap between confirmed own crystal explosions
+CrystalRecovery | Cancelled crystal placement event to the next accepted one
+CrystalSwapBack | Confirmed explosion to return to a preceding hotbar slot after a recent switch
+CrystalMultiTarget | Change of player melee target to the next confirmed own crystal explosion
+AnchorRecovery | Denied anchor placement to the next accepted anchor placement
+AnchorSequence | Trigger duration, cover order and charge interval rounded to 5 ms
+SafeAnchorAdvanced | Time to adjacent cover with the same relative block offset
+HotbarMacro | Repeated four-slot path in one second
+InventoryRhythm | Consecutive inventory click intervals by click type. Disabled with TotemGuard
+AutoPearlPrecision | Recent player damage to pearl launch
+AutoGapPrecision | Recent player damage to golden apple completion at similar rounded health
+AutoWebPrecision | Last melee opponent crossing a block boundary to a nearby cobweb placement
+CombatTransitions | Changes between action types ending in melee, crystal or anchor
+ReactionPrecision | Damage to the next observed melee, crystal or anchor response
+
+These are heuristic measurements. Intervals over two seconds are excluded. Recovery covers server placement events only. Protection plugins can cancel legal actions. Missing events, inventory plugins, movement, ping and grouping can distort results. No measurement determines whether an anchor actually protected a player.
+
 ### Crystal and refill measurements
 
 Measurement | What staff see

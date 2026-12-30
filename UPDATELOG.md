@@ -1,3 +1,13 @@
+## 2.1.3
+
+Behavioural review by worldw1 for Paper 1.21.11 and Java 21.
+
+- Open /sentinel investigate Alex for the player dashboard, consistency bars, passive checks, evidence export and moderator feedback.
+- Fourteen measurements compare repeated actions across separate encounters. Adaptive sample requirements and expiring priority groups help staff review timing patterns.
+- Use /sentinel case Alex and /sentinel verdict Alex. The previous hotbar and reaction timing views are available as timinghotbar and timingreaction.
+- Grim retains movement and packet enforcement. TotemGuard takes priority over refill and inventory rhythm checks. Includes updated staff and setup PDFs.
+- Automated tests cover statistics and grouping. Live GUI behaviour, combined plugin operation and false-positive rates remain unverified.
+
 ## 2.1.2
 
 Combat precision update by worldw1 for Paper 1.21.11 and Java 21.
