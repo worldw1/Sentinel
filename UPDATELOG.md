@@ -1,3 +1,11 @@
+## 2.1.1
+
+Anchor timing review by worldw1 for Paper 1.21.11.
+
+- Add AnchorPrecision and SafeAnchorPrecision with configurable rolling timing bands and shared review cooldown.
+- Show lifetime counts, recent repetition, charge splits, streaks and covered anchors with /sentinel anchor Alex detail.
+- Review only. Paper processing intervals can differ from physical input. No automatic bans.
+
 ## 2.1.0
 
 Packet and movement diagnostics by worldw1 for Paper 1.21.11 and Java 21.

@@ -207,6 +207,10 @@ Armour durability | Equipment state | Unsupported as a detector
 Blast protection | Explosion damage calculation | Unsupported as a detector
 Terrain manipulation | Block changes and interactions | Partial
 
+## Anchor timing in 2.1.1
+
+AnchorPrecision measures repetition from placement to trigger on confirmed own blasts. SafeAnchorPrecision measures the subset with quick adjacent cover. Both are heuristics. Tick batching and ordinary hotkeys can produce similar intervals. Neither measures physical key presses or actual damage protection. See [configuration and sample limits](README.md#anchor-precision-review).
+
 ## Module reference
 
 Module | Evidence required | Current status and limit
