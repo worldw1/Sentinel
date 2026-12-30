@@ -52,6 +52,29 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        assert CombatLog.bar(0,0).startsWith("Waiting");
+        assert CombatLog.bar(18,20).endsWith("18/20 (90%)");
+        CombatLog events=new CombatLog();
+        events.record(0,1,"place");events.record(1000000,2,"charge");
+        var snap=events.snapshot(29999999999L);
+        assert snap.size()==2&&snap.getFirst().endsWith("place")&&snap.getLast().endsWith("charge");
+        assert events.snapshot(30000000000L).size()==1;
+        assert events.empty(30001000000L)&&snap.size()==2;
+        for(int n=0;n<1100;n++)events.record(n,n,"event");
+        assert events.snapshot(1101).size()==1024;
+        double[] recent214={50,50,51,49,51,49,51,50};
+        assert CombatLog.comparable(recent214,recent214);
+        assert !CombatLog.comparable(recent214,new double[]{50,50});
+        assert !CombatLog.comparable(recent214,new double[]{80,80,80,80,80,80,80,80});
+        assert !CombatLog.comparable(recent214,new double[]{5,5,20,30,70,80,90,110});
+        assert CombatLog.context("lobby",java.util.Map.of("lobby","spawn")).equals("spawn");
+        assert CombatLog.context("wild",java.util.Map.of()).equals("survival");
+        var adaptive214=new FightSeries();
+        for(int i=0;i<20;i++)adaptive214.add(new FightSeries.Point(i,1,"charge",50000));
+        assert !adaptive214.adaptive(20,20);
+        for(int i=0;i<10;i++)adaptive214.add(new FightSeries.Point(250+i,2,"charge",50000));
+        assert adaptive214.adaptive(260,20);
+        assert !adaptive214.adaptive(12200,20);
         assert FightSeries.groups(java.util.List.of(java.util.Map.entry("combat",5),java.util.Map.entry("utility",6)))==1;
         assert FightSeries.groups(java.util.List.of(java.util.Map.entry("combat",5),java.util.Map.entry("combat",8),java.util.Map.entry("inventory",20)))==2;
         FightSeries f213=new FightSeries();
