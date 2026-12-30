@@ -1,10 +1,50 @@
-# Sentinel 2.1.7 · Paper 1.21.11
+# Sentinel 2.1.8 · Paper 1.21.11
 
 ## Network access and combat investigations by worldw1
 
-[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.1.7/Sentinel-2.1.7.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.1.7/Sentinel-2.1.7-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.1.7.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.1.7.pdf)
+[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.1.8/Sentinel-2.1.8.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.1.8/Sentinel-2.1.8-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.1.8.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.1.8.pdf)
 
 These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
+
+## Staff review queue
+
+Run `/sus gui` to see visible online players. Filter names with `/sus gui Alex`. The grid refreshes every second. Hover for counts, assignment, ping and timing distribution. Left click to investigate with sentinel.check or right click for history. The queue requires sentinel.sus, the review role or administrator access. Use /sentinel sus if another plugin owns /sus.
+
+| Task | Command |
+| --- | --- |
+| Recent suspects including offline players | `/sus all 2` for page two, or `/sus` for online only |
+| Track a player until removed | `/sus watch Alex` and `/sus unwatch Alex` with moderator access |
+| Recent UTC activity and session comparisons | `/sus history Alex` or `/sentinel inspect Alex` |
+| Browse the event timeline | `/sentinel replay Alex 180` within the event cap |
+| Active timed observations and online assignments | `/sentinel staff` with sentinel.check |
+| Export the timeline, session summaries and case evidence | `/sentinel evidence Alex export` with moderator access |
+| Check mean and peak processing times for sampled fight rules | `/sentinel performance` |
+| Compare staff-confirmed and dismissed results | `/sentinel accuracy` with moderator access |
+| List shared networks or check one connection | `/alts 2` for page two or `/sentinel vpncheck Alex` with sentinel.alt |
+
+A review or three separate progress bursts qualifies by default. Events within five seconds count as one burst. Priority requires at least two groups among crystal, anchor and utility actions in separate bursts. Ties use review count then recency. Entries expire after flags.active-minutes (10 by default). Watched players get a persistent marker and eligible staff can receive extra notices at most once per 15 seconds. Watching does not raise priority.
+
+Routed Grim, airborne Simulation and totem signals, network matches, silent samples and login refusals do not add priority. New events during poor connection quality, grouped packets or server lag are marked held in /flags and excluded from the queue. This filter does not change existing alerts or enforcement. Keep flight.kick false when Grim handles movement enforcement. TotemGuard retains refill checks.
+
+Timing heatmaps show six 50 ms bins ending in 250+ ms. Compare current means with up to ten previous session means per action, saved after at least three samples. Staff feedback is a proportion of labelled results, not a measured cheat detection rate. None of these tools automatically punish suspects.
+
+### Optional settings
+
+Merge into the existing sections of config.yml. Reload with /sentinel reload. The competitive queue uses five bursts, casual uses three and custom uses minimum-bursts. Profiles only change queue admission. Discord priority notices use the combat route.
+
+```yaml
+sus:
+  profile: custom
+  minimum-bursts: 3
+  discord: false
+vpn:
+  auto-update: false
+alt:
+  max-connections: 0
+  ban-alerts: false
+```
+
+When enabled, the server downloads the two VPN-only lists from X4BNet over HTTPS once a day. It validates the ranges before replacing the local cache. Failed updates keep the previous list and retry after an hour. No player address is sent. A positive connection limit caps simultaneous logins from one public address. VPN exceptions bypass that cap. Verify forwarding before enabling it. Ban-link alerts privately inform sentinel.alt staff when a joining account shares a retained address with a banned account. They never trigger a ban.
 
 ## Login checks and staff flags
 
@@ -41,7 +81,7 @@ flags:
   active-minutes: 10
 ```
 
-Sentinel compares public addresses against a bundled [X4BNet VPN list](https://github.com/X4BNet/lists_vpn) locally. It uses the VPN-only IPv4 and IPv6 snapshot, not the broader datacenter list. Its MIT notice and upstream attribution are in src/main/resources/vpn-networks.txt. List data is updated with plugin builds, never fetched at login. Unknown exits can pass and reassigned addresses can match incorrectly. No provider gets player addresses.
+Sentinel compares public addresses against a bundled [X4BNet VPN list](https://github.com/X4BNet/lists_vpn) locally. It uses the VPN-only IPv4 and IPv6 snapshot, not the broader datacenter list. Its MIT notice and upstream attribution are in src/main/resources/vpn-networks.txt. The bundled list is used unless optional background updates are enabled. Unknown exits can pass and reassigned addresses can match incorrectly. No provider gets player addresses.
 
 For a mistaken block add the verified account UUID to exempt-uuids on authenticated servers or a narrowly scoped numeric address or CIDR to allow-ranges. Allow rules take priority. Use extra-ranges to supplement the snapshot. Example on staging only — add the tester's public IP to extra-ranges, reload and reconnect, then remove the test entry and reload. Already connected players are unaffected.
 
@@ -282,9 +322,9 @@ One eligible cycle per server tick is scored. Health checks apply at placement, 
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
-## Sentinel 2.1.7 by worldw1
+## Sentinel 2.1.8 by worldw1
 
-[Staff handbook](worldw1-Sentinel-Staff-2.1.7.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.7.pdf)
+[Staff handbook](worldw1-Sentinel-Staff-2.1.8.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.8.pdf)
 
 The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
 
@@ -292,7 +332,7 @@ The new combat and collision diagnostics have not been validated in live gamepla
 
 [Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
-Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.7 PDFs below. Older automatic ban instructions no longer apply.
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.8 PDFs below. Older automatic ban instructions no longer apply.
 
 ### 2.1 diagnostic workflow
 
@@ -334,7 +374,7 @@ L1 means observe. L2 means two recent review families. L3 adds multiple PvP enco
 
 ## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.7.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.7.pdf)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.8.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.8.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -382,8 +422,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.7.pdf) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.7.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.8.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.8.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
@@ -509,14 +549,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-2.1.7.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.1.8.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-2.1.7-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.7** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.1.8-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.8** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.7.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.8.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
@@ -524,7 +564,7 @@ New checks only request human review. A high rating is a triage aid, never proof
 
 ### TotemGuard AutoTotemF at 10,000 violations
 
-With TotemGuard 2.1.7 installed, leave its API enabled and check `/sentinel compatibility`. Sentinel reads the AutoTotemF counter after non-cancelled TotemGuard flag events. The first observed crossing of 10,000 VL in a session triggers **POSSIBLE FALSE POSITIVE — experimental — no punishment from F alone**. The count belongs to TotemGuard. A reconnect or a reset below the threshold can rearm the warning. This is not a claim about a measured false-positive rate or a proven Grim conflict.
+With TotemGuard 2.1.8 installed, leave its API enabled and check `/sentinel compatibility`. Sentinel reads the AutoTotemF counter after non-cancelled TotemGuard flag events. The first observed crossing of 10,000 VL in a session triggers **POSSIBLE FALSE POSITIVE — experimental — no punishment from F alone**. The count belongs to TotemGuard. A reconnect or a reset below the threshold can rearm the warning. This is not a claim about a measured false-positive rate or a proven Grim conflict.
 
 - Keep AutoTotemF non-punitive in TotemGuard. Sentinel does not change TotemGuard's own permissions, alerts or punishments.
 - Inspect evidence first. TotemGuard's own `/totemguard check Alex` can temporarily alter inventory and force damage. Run only in a controlled setting. Sentinel never triggers that command.

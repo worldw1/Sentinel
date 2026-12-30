@@ -1,3 +1,14 @@
+## 2.1.8
+
+Staff review queue by worldw1 for Paper 1.21.11 and Java 21.
+
+- Run /sus gui to search recent combat alerts, open a player profile or review earlier sessions.
+- Compare crystal and anchor timing across sessions, inspect 180 seconds of activity and export evidence.
+- Check staff feedback, active observations and processing costs. Grim and TotemGuard routing stays separate.
+- Optional priority webhooks, connection limits, banned-account network hints and daily VPN list updates default to off.
+
+Back up config.yml and counts.yml before upgrading. Check proxy forwarding before enabling connection limits. No live combined-plugin test was performed.
+
 ## 2.1.7
 
 Network access and staff flag history by worldw1 for Paper 1.21.11.
