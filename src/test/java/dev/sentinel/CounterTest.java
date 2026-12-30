@@ -52,6 +52,27 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        var fresh=new FightSeries();
+        for(int i=0;i<20;i++)fresh.add(new FightSeries.Point(i,i/10,"pair",12345));
+        assert fresh.report(20,12000,20,90,500).qualifies();
+        fresh.add(new FightSeries.Point(30,3,"pair",12345));
+        assert !fresh.report(31,12000,20,90,500).qualifies();
+        fresh.add(new FightSeries.Point(32,3,"pair",12345));
+        fresh.add(new FightSeries.Point(33,3,"pair",12345));
+        assert fresh.report(34,12000,20,90,500).qualifies();
+        assert fresh.audit(34,10,"spread").contains("n=3");
+        assert fresh.audit(34,10,"fightcheck").contains("latest 3");
+        assert fresh.audit(34,10,"tickgrid").contains("0/3");
+        assert fresh.audit(44,5,"tickgrid").isEmpty();
+        long day=LinkHistory.DAY;
+        var firstVisit=java.util.List.of("a "+(day*30+1));
+        var sameDay=java.util.List.of(LinkHistory.record("a",day*30+3,day*10,firstVisit));
+        var later=java.util.List.of(LinkHistory.record("a",day*31+5,day*10,sameDay));
+        assert LinkHistory.sharedDays(sameDay,later,day*21)==1;
+        assert LinkHistory.sharedDays(later,later,day*21)==2;
+        assert LinkHistory.sharedDays(later,later,day*30+50)==1;
+        assert LinkHistory.sharedDays(later,java.util.List.of("b "+day*31),day*20)==0;
+        System.out.println("Fresh fight evidence, timing audits and distinct shared days passed");
         UUID onlineId=UUID.randomUUID(),offlineId=UUID.randomUUID();
         var visibleIds=java.util.Set.of(onlineId);
         var queue=new FlagLog();
@@ -74,6 +95,7 @@ public class CounterTest {
         assert Suspects.rank(excluded.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3).isEmpty();
         excluded.add(new FlagLog.Row(24000,onlineId,"Alex","CrystalReplace","review"));
         excluded.add(new FlagLog.Row(24100,onlineId,"Alex","AnchorMacroC","review"));
+        assert Suspects.rank(excluded.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3).getFirst().reviews()==1;
         assert !Suspects.rank(excluded.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3).getFirst().priority();
         var timeline=new CombatLog(180,4);
         timeline.record(0,1,"start");
@@ -119,7 +141,7 @@ public class CounterTest {
             assert log.prune(2009)&&log.save().size()==1;
             System.out.println("VPN, exemptions, network tokens and flag retention passed");
         }catch(java.io.IOException e){throw new AssertionError(e);}
-        assert ShadowRules.NEW.size()==15;
+        assert ShadowRules.NEW.size()==17;
         assert ShadowRules.KEYS.containsAll(ShadowRules.NEW);
         assert ReviewPolicy.noisy(5,5)&&!ReviewPolicy.noisy(4,5)&&!ReviewPolicy.noisy(6,4);
         assert ReviewPolicy.fresh(1,0,1,0);
@@ -139,8 +161,8 @@ public class CounterTest {
         assert longLog.snapshot(61000000000L,120).size()==2;
         assert longLog.empty(121000000000L);
         System.out.println("Shadow Mode 2.0 policy and timeline tests passed");
-        assert ShadowRules.KEYS.size()==30 && ShadowRules.HELP.size()==30;
-        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==30;
+        assert ShadowRules.KEYS.size()==32 && ShadowRules.HELP.size()==32;
+        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==32;
         assert ShadowRules.bar(0,0).equals("no data");
         FightSeries trial=new FightSeries();
         for(int i=1;i<=100;i++){
