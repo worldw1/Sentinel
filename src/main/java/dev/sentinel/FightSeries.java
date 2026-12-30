@@ -44,6 +44,14 @@ final class FightSeries {
         return new Report(sample.size(),best,independent,run,mode,sum/sample.size(),(hi-lo)/1000.0,
             run>0&&independent>=2&&sample.size()>=minimum&&best*100>=percent*sample.size());
     }
+    boolean aligned(int now){
+        int n=0,aligned=0;
+        for(Point row:rows)if(now-row.tick<12000){
+            n++;long remainder=row.us%50000;
+            if(remainder<=1500||remainder>=48500)aligned++;
+        }
+        return n>0&&aligned*100>=90*n;
+    }
     boolean adaptive(int tick,int minimum){
         var valid=rows.stream().filter(x->tick-x.tick<12000).toList();
         if(valid.size()<minimum)return false;
