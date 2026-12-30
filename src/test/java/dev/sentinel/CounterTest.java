@@ -52,8 +52,28 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
-        assert ShadowRules.KEYS.size()==15 && ShadowRules.HELP.size()==15;
-        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==15;
+        assert ShadowRules.NEW.size()==15;
+        assert ShadowRules.KEYS.containsAll(ShadowRules.NEW);
+        assert ReviewPolicy.noisy(5,5)&&!ReviewPolicy.noisy(4,5)&&!ReviewPolicy.noisy(6,4);
+        assert ReviewPolicy.fresh(1,0,1,0);
+        assert !ReviewPolicy.fresh(2,2,2000,1);
+        assert !ReviewPolicy.fresh(3,2,1200,1);
+        assert ReviewPolicy.fresh(3,2,1201,1);
+        assert !ReviewPolicy.eligible(120,100,true,"AnchorMacroC");
+        assert !ReviewPolicy.eligible(120,100,false,"CrystalRecoveryB");
+        assert ReviewPolicy.eligible(100,100,false,"SafeAnchorB");
+        assert ReviewPolicy.next("paused").equals("shadow");
+        FightSeries grid=new FightSeries();
+        for(int i=0;i<30;i++)assert grid.add(new FightSeries.Point(i,i/10,"grid",50000+i));
+        assert grid.aligned(30)&&!grid.aligned(13000);
+        CombatLog longLog=new CombatLog(120,2);
+        longLog.record(1,1,"first");longLog.record(2,2,"second");longLog.record(3,3,"third");
+        assert longLog.snapshot(61000000000L,60).isEmpty();
+        assert longLog.snapshot(61000000000L,120).size()==2;
+        assert longLog.empty(121000000000L);
+        System.out.println("Shadow Mode 2.0 policy and timeline tests passed");
+        assert ShadowRules.KEYS.size()==30 && ShadowRules.HELP.size()==30;
+        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==30;
         assert ShadowRules.bar(0,0).equals("no data");
         FightSeries trial=new FightSeries();
         for(int i=1;i<=100;i++){
