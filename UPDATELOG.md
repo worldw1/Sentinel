@@ -1,3 +1,15 @@
+## 2.2.0
+
+Combat evidence and staff review by worldw1 for Paper 1.21.11 and Java 21.
+
+- Require the current and an earlier fight to meet the match rate independently. Add silent paired crystal, anchor and cover observations.
+- Run /sus why Alex or Shift-left-click in /sus gui. Filter by evidence group and Shift-right-click to claim or release a review.
+- Add phasepairs, drift and spacing to the passive timing audits.
+- Compare two retained accounts with /sentinel alt Alex Sam. Limit repeated banned-account hints.
+- Inspect VPN list changes with /sentinel vpnfeed. Reject unexpectedly broad or narrow downloads.
+
+Back up counts.yml, network.key and config.yml before upgrading. Keep flight.kick off when Grim owns movement enforcement. Live combined-plugin testing remains pending.
+
 ## 2.1.9
 
 Combat review and connection audits by worldw1 for Paper 1.21.11 and Java 21.
