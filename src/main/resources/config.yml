@@ -125,6 +125,8 @@ shadow-mode:
 # Local list of known VPN ranges. Numeric IPs or CIDRs only.
 vpn:
   enabled: true
+  # Count VPN matches instead of denying logins. Connection caps remain independent.
+  audit-only: false
   # Refresh the local VPN-only snapshot daily from X4BNet over HTTPS.
   auto-update: false
   message: "VPN network detected. Disconnect your VPN or contact staff."
@@ -137,6 +139,8 @@ alt:
   # Leave limits off behind an unverified proxy or on shared networks.
   max-connections: 0
   ban-alerts: false
+  min-shared-days: 2
+  shared-network-size: 5
   days: 30
 flags:
   active-minutes: 10
