@@ -74,3 +74,9 @@ diagnostics:
   air: true # open air and level ground
   reviews: false # experimental packet patterns, no punishments
   collision: true # swept block shape diagnostics, review only
+
+# Review only. Sliding range in milliseconds, not a plus/minus tolerance.
+anchor-precision:
+  width-ms: 0.5
+  minimum: 20
+  percent: 85
