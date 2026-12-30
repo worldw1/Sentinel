@@ -1,10 +1,38 @@
 # Sentinel 2.1 coverage by worldw1
 
-## What's new in 2.1.9
+## What's new in 2.2.0
+
+**Review priority.** Use `/sus why Alex` or Shift-left-click a player in `/sus gui` to see the admission threshold, qualifying bursts, evidence groups, latest signal and held events. The spyglass combines a crystal, anchor or utility filter with search and assignment filters. Shift-right-click to claim an unassigned player or release your own assignment. Claiming requires check and moderator access. It cannot overwrite another reviewer.
+
+**Fight timing.** The current fight and at least one previous fight must each meet the configured match percentage with at least three matches. The rolling window and current streak must also qualify. A long first fight cannot compensate for an inconsistent second one. This affects FightSeries checks only. It does not change Grim movement enforcement or TotemGuard refill checks.
+
+| Silent rule | First interval | Second interval |
+| --- | --- | --- |
+| CrystalPhasePair | Confirmed blast to replacement placement | Placement to confirmed hit |
+| AnchorPhasePair | Placement to charge | Charge to trigger |
+| SafeAnchorPhasePair | Placement to cover | Cover to trigger |
+
+The first interval is grouped into bands using fight-review.width-micros. The second must repeat within the configured width for the same action and first band. Tick alignment in either interval counts toward the 90% suppression threshold. These three additions default to Shadow Mode. They do not independently punish players.
+
+### New manual checks
+
+Use the Timing audits menu under the investigation spyglass or run `/sentinel check Alex MODE`. Each is passive and lasts 90 seconds at 20 TPS. It uses up to 160 recent eligible samples per series.
+
+- **phasepairs** reports both interval medians and the number of tick-aligned pairs. A median is a summary, not a reconstruction of a single action.
+- **drift** compares early and late timing medians after at least 12 samples. The middle observation is omitted when the count is odd.
+- **spacing** compares consecutive action gaps in server ticks within each fight. A repeated gap is common in tick-driven gameplay.
+
+### Account and VPN review
+
+With sentinel.alt, use `/sentinel alt Alex Sam` to compare two distinct retained accounts. Results show the number of shared networks, distinct common UTC dates and networks that individually reached alt.min-shared-days. Dates do not prove simultaneous play. Optional ban hints now have a per-player cooldown set by alt.hint-cooldown-minutes, default 60. Shared networks never increase combat priority.
+
+Use `/sentinel vpnfeed` or the map in /sus gui to compare the active VPN list against the packaged snapshot for visible players. This shows list membership changes, with exceptions explained separately. It does not kick anyone. It also shows feed status and merged range counts. Downloaded IPv4 and IPv6 coverage must each stay between half and twice the bundled address count. This is a size safeguard, not a guarantee of list accuracy. Invalid downloads keep the previous list. Invalid caches fall back to the packaged snapshot at startup.
+
+## Timing audits introduced in 2.1.9
 
 Open `/sus gui`. The hopper cycles through all, priority, watched, assigned to you, unassigned and stable connections. Right click to cycle back. The clock switches between priority and newest. Search with `/sus gui Alex`. If the player in a slot changes while you click, select them again.
 
-**Two new silent checks.** AnchorToCrystal measures time from a trigger to the placement of the next confirmed crystal, grouped by hit interval. CrystalToAnchor measures time from a confirmed blast to the placement of the next completed anchor, grouped by cover order. Both use the combat event stream and start in Shadow Mode. Neither issues automatic punishment. Grim handles movement and TotemGuard retains refill analysis.
+**Transition checks.** AnchorToCrystal measures time from a trigger to the placement of the next confirmed crystal, grouped by hit interval. CrystalToAnchor measures time from a confirmed blast to the placement of the next completed anchor, grouped by cover order. Both use the combat event stream and start in Shadow Mode. Neither issues automatic punishment. Grim handles movement and TotemGuard retains refill analysis.
 
 Fight-series timing reviews require two fights with at least three matching samples each and a current streak of at least three. Windows dominated by tick timing stay out of fight-series notifications. Five-second review bursts count once in the queue. The underlying event log still includes individual events. These are review criteria, not proof of automation.
 
@@ -159,7 +187,7 @@ shadow-mode:
     AnchorMacroC: shadow
 ```
 
-The 17 additions default to shadow even on upgraded servers. Per-rule shadow, review and disabled override the fallback for older Shadow Mode rules. Review permits local staff alerts. Enable discord separately for the combat webhook. Use /sentinel test for a test message. The new rules cannot punish players. Grim retains movement and packet enforcement. TotemGuard pauses inventory sync and refill analysis.
+The 20 additions default to shadow even on upgraded servers. Per-rule shadow, review and disabled override the fallback for older Shadow Mode rules. Review permits local staff alerts. Enable discord separately for the combat webhook. Use /sentinel test for a test message. The new rules cannot punish players. Grim retains movement and packet enforcement. TotemGuard pauses inventory sync and refill analysis.
 
 A qualifying window requires at least two fights with three matches each. One primary case is retained per player per fight with a 1,200-tick cooldown. Related signals share the case. An early silent result can suppress a later notification in that fight. Recovery observations and windows with at least 90% of intervals within 1.5 ms of a 50 ms tick boundary stay out of alerts. The simulator only applies sample thresholds to retained primary cases. It cannot estimate accuracy or reconstruct discarded events.
 
