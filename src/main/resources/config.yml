@@ -139,6 +139,7 @@ alt:
   # Leave limits off behind an unverified proxy or on shared networks.
   max-connections: 0
   ban-alerts: false
+  hint-cooldown-minutes: 60
   min-shared-days: 2
   shared-network-size: 5
   days: 30
