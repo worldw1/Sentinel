@@ -207,6 +207,27 @@ Armour durability | Equipment state | Unsupported as a detector
 Blast protection | Explosion damage calculation | Unsupported as a detector
 Terrain manipulation | Block changes and interactions | Partial
 
+### Crystal and refill measurements
+
+Measurement | What staff see
+---|---
+CrystalPrecision | Own placement to direct hit with a matching explosion in the hit tick
+CrystalChain | Previous confirmed blast to next placement within two seconds, counted when that placement is confirmed
+CrystalSwitch | Recent hotbar transitions before placement
+CrystalBurstB | Share of confirmed cycles when at least six occurred in the trailing second
+CrystalRotation | Last substantial yaw and pitch change within 250 ms before placement, rounded to half degrees
+CrystalTarget | Switch between two player melee targets within 100 ticks to the next confirmed placement within two seconds
+CrystalPredict | Eligible attack attempts on tracked own crystals within 50 ms versus later attempts. This cannot prove prediction
+TotemPrecision | Pop to the last observed inventory action before a confirmed same-hand refill
+DoubleHandPrecision | Pop to the observed action preceding both hands holding totems, requiring multiple actions and no pre-held spare
+TotemSlot | First observed player inventory slot, hotbar change or hand swap after a pop
+TotemReaction | Pop to the first observed inventory action in a confirmed refill
+TotemSwapBack | Refill action to return to the original hotbar slot
+InventoryClosePrecision | Refill action to inventory close
+TotemSequence | First six action codes in a multi-action refill. C means player inventory click, H means hotbar, swap means hand swap
+
+These measurements are heuristic or contextual. Timing reviews are advisory only. See the [review rules](README.md#review-rules-and-commands) for sample sizes, permissions and limitations.
+
 ## Anchor timing in 2.1.1
 
 AnchorPrecision measures repetition from placement to trigger on confirmed own blasts. SafeAnchorPrecision measures the subset with quick adjacent cover. Both are heuristics. Tick batching and ordinary hotkeys can produce similar intervals. Neither measures physical key presses or actual damage protection. See [configuration and sample limits](README.md#anchor-precision-review).

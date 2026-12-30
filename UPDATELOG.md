@@ -1,3 +1,12 @@
+## 2.1.2
+
+Combat precision update by worldw1 for Paper 1.21.11 and Java 21.
+
+- Compare crystal, chain, refill and doublehand intervals with a configurable 0.5 ms window. Inspect repeated slot paths, turns and inventory sequences.
+- Add personal baselines, expiring review priorities, staff commands and moderator evidence exports. New signals never punish.
+- TotemGuard takes priority over all seven new refill measurements. Grim retains movement, reach and packet enforcement.
+- Includes the updated staff and setup PDFs. Times reflect server observations. Live PvP accuracy and combined plugin operation have not been validated.
+
 ## 2.1.1
 
 Anchor timing review by worldw1 for Paper 1.21.11.

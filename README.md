@@ -1,4 +1,56 @@
-# Sentinel 2.1.1 · Paper 1.21.11
+# Sentinel 2.1.2 · Paper 1.21.11
+
+## Combat precision in 2.1.2
+
+[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.1.2/Sentinel-2.1.2.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.1.2/Sentinel-2.1.2-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.1.2.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.1.2.pdf)
+
+These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
+
+### Crystal and refill measurements
+
+Measurement | What staff see
+---|---
+CrystalPrecision | Own placement to direct hit with a matching explosion in the hit tick
+CrystalChain | Previous confirmed blast to next placement within two seconds, counted when that placement is confirmed
+CrystalSwitch | Recent hotbar transitions before placement
+CrystalBurstB | Share of confirmed cycles when at least six occurred in the trailing second
+CrystalRotation | Last substantial yaw and pitch change within 250 ms before placement, rounded to half degrees
+CrystalTarget | Switch between two player melee targets within 100 ticks to the next confirmed placement within two seconds
+CrystalPredict | Eligible attack attempts on tracked own crystals within 50 ms versus later attempts. This cannot prove prediction
+TotemPrecision | Pop to the last observed inventory action before a confirmed same-hand refill
+DoubleHandPrecision | Pop to the observed action preceding both hands holding totems, requiring multiple actions and no pre-held spare
+TotemSlot | First observed player inventory slot, hotbar change or hand swap after a pop
+TotemReaction | Pop to the first observed inventory action in a confirmed refill
+TotemSwapBack | Refill action to return to the original hotbar slot
+InventoryClosePrecision | Refill action to inventory close
+TotemSequence | First six action codes in a multi-action refill. C means player inventory click, H means hotbar, swap means hand swap
+
+### Review rules and commands
+
+In config.yml, combat-precision.width-ms defaults to 0.5. Each named check has minimum and percent settings. Crystal checks default to 30 samples at 90% except CrystalChain at 25 and 90%. Refill checks default to 15 at 85% except DoubleHandPrecision at 10 and 90%. Use /sentinel reload after editing.
+
+The densest interval must include the latest measurement and the latest duration must be at most 750 ms. Each series keeps up to 200 samples over five minutes with one observation per tick. Slot, sequence, rotation, burst and fresh-attack patterns only add context. All new reviews share analysis.cooldown-seconds. A recent related legacy review suppresses the new notification for 20 ticks. Triggering both crystal and refill timing families within 1,200 ticks raises priority. This decays automatically and is separate from historical counters.
+
+The four primary timing series retain per-player means from completed windows with at least three samples. After ten historical samples, compare current and prior means. A 300-tick idle gap closes a window. Death, teleport, disconnect or reload archives eligible timings and resets live state. Prior means have capped weight and never trigger reviews.
+
+Command | Purpose
+---|---
+`/sentinel crystal Alex precision` | Crystal measurements and personal comparisons
+`/sentinel totem Alex precision` | Refill timings and action sequences
+`/sentinel doublehand Alex` | Doublehand timings
+`/sentinel consistency Alex` | Anchor plus combat reports
+`/sentinel patterns Alex` | All current combat series
+`/sentinel session Alex` | Cycles, pops, excluded observations and reviews since reset
+`/sentinel risk Alex` | Active families and time-limited staff priority
+`/sentinel evidence Alex export` | Save evidence under plugins/Sentinel/exports. Includes precision details for online players
+
+Read-only reports require sentinel.check or administrator access. Export requires sentinel.moderate or administrator access. Use a visible online player for live reports.
+
+### Compatibility and uncertainty
+
+TotemGuard owns refill checking when enabled. Its presence suppresses the entire new totem group, including doublehand. Grim retains movement, velocity, reach, aim verdicts and packet enforcement. Sentinel reads timings and uses optional Grim packet diagnostics only as a quality filter. It does not feed Grim violations into precision scoring.
+
+Scoring waits two ticks. High ping, ping spikes, poor TPS, slow ticks, manual Weakness and other quality holds can exclude observations. With compatible packet traces, recent clustered, cancelled or irregular frames can also exclude a sample. Without frames, only Paper quality filters apply. Missing actions, server grouping and custom inventories can distort timings. Hands are checked after actions for up to 40 ticks. A refill can be missed or attributed to a nearby action. Verify with video and connection history.
 
 ### Anchor precision review
 
@@ -18,9 +70,9 @@ One eligible cycle per server tick is scored. Health checks apply at placement, 
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
-## Sentinel 2.1.1 by worldw1
+## Sentinel 2.1.2 by worldw1
 
-[Staff handbook](worldw1-Sentinel-Staff-2.1.1.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.1.pdf)
+[Staff handbook](worldw1-Sentinel-Staff-2.1.2.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.1.2.pdf)
 
 The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
 
@@ -28,7 +80,7 @@ The new combat and collision diagnostics have not been validated in live gamepla
 
 [Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
-Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.1 PDFs below. Older automatic ban instructions no longer apply.
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.1.2 PDFs below. Older automatic ban instructions no longer apply.
 
 ### 2.1 diagnostic workflow
 
@@ -70,7 +122,7 @@ L1 means observe. L2 means two recent review families. L3 adds multiple PvP enco
 
 ## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.1.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.1.pdf)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.1.2.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.1.2.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -118,8 +170,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.1.pdf) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.1.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.1.2.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.1.2.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
@@ -245,14 +297,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-2.1.1.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.1.2.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-2.1.1-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.1** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.1.2-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.1.2** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.1.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.1.2.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
