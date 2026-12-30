@@ -52,6 +52,19 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        assert ShadowRules.KEYS.size()==15 && ShadowRules.HELP.size()==15;
+        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==15;
+        assert ShadowRules.bar(0,0).equals("no data");
+        FightSeries trial=new FightSeries();
+        for(int i=1;i<=100;i++){
+            assert trial.add(new FightSeries.Point(i,i<=95?1:2,"swap",12340));
+            assert !trial.add(new FightSeries.Point(i,2,"swap",12340));
+            var r=trial.report(i,12000,20,90,500);
+            assert !ShadowRules.release(true,100,r);
+            assert ShadowRules.release(false,100,r)==(i==100);
+            if(i<=95)assert !ShadowRules.release(false,20,r);
+        }
+        assert !ShadowRules.release(false,100,trial.report(12101,12000,20,90,500));
         assert CombatLog.bar(0,0).startsWith("Waiting");
         assert CombatLog.bar(18,20).endsWith("18/20 (90%)");
         CombatLog events=new CombatLog();
