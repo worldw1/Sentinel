@@ -46,6 +46,7 @@ final class ReviewDesk {
         logs.values().removeIf(log->log.empty(now));
     }
     void record(Player p,String line){
+        app.shadow.record(p,line);
         logs.computeIfAbsent(p.getUniqueId(),k->new CombatLog()).record(System.nanoTime(),Bukkit.getCurrentTick(),line);
     }
     List<String> timeline(Player p){
@@ -53,6 +54,7 @@ final class ReviewDesk {
         return log==null?List.of():log.snapshot(System.nanoTime());
     }
     void freeze(Player p,String alert){
+        app.shadow.start(p);
         var rows=timeline(p);
         var copy=new ArrayList<>(rows.subList(Math.max(0,rows.size()-80),rows.size()));
         copy.add(0,Instant.now()+" • "+alert);
@@ -100,6 +102,7 @@ final class ReviewDesk {
         if(sub.equals("explain")){
             String k=Casebook.checks.stream().filter(x->x.equalsIgnoreCase(args[1])).findFirst().orElse(null);
             if(k==null){s.sendMessage("Unknown check.");return true;}
+            if(ShadowRules.KEYS.contains(k)){s.sendMessage(k+" • "+ShadowRules.HELP.get(ShadowRules.KEYS.indexOf(k))+" • review only");return true;}
             s.sendMessage(k+" • "+help.getOrDefault(k,"See COVERAGE.md for this legacy rule. Verify ping and plugin interference.")+" • "+calibration(k));return true;
         }
         Player p=Bukkit.getPlayerExact(args[1]);

@@ -108,7 +108,27 @@ final class Panel implements Listener {
         View v=new View();v.target=target.getUniqueId();v.tab=tab;v.page=page;v.confirm=pending;
         String name=target.getName();
         button(v,45,Material.ARROW,"Back to "+name,"Investigation dashboard",null);
-        if(tab==101){
+        if(tab==103){
+            button(v,0,Material.COMPARATOR,"Confidence",app.shadow.stats(target,7)+" | "+app.shadow.stats(target,30),"confidence "+name);
+            button(v,1,Material.CLOCK,"Reconstruct","Before and after last alert","reconstruct "+name);
+            button(v,2,Material.WRITABLE_BOOK,"Bookmark","Replace saved timeline","bookmark "+name);
+            button(v,3,Material.NAME_TAG,"Assign to me",app.data.getString(v.target+".owner","Unassigned"),"assign "+name+" "+staff.getName());
+            button(v,4,Material.REDSTONE,"Server health","Minimum "+app.shadow.minimum(),"health");
+            button(v,5,Material.BOOK,"Search history","/sentinel search "+name+" <text> | Click for crystal events","search "+name+" crystal");
+            button(v,6,Material.SPYGLASS,"Shadow mode "+app.shadow.silent(),"Read latest results","shadow "+name);
+            for(int i=0;i<ShadowRules.MODES.size();i++){
+                String m=ShadowRules.MODES.get(i);
+                button(v,9+i,Material.SPYGLASS,m,m.equals("forensic")?"10 minutes":"15 seconds","check "+name+" "+m);
+            }
+            for(int i=0;i<ShadowRules.KEYS.size();i++){
+                String k=ShadowRules.KEYS.get(i),path="labRatings."+k+".";
+                boolean paused=app.totems.external()&&k.equals("CrystalInventorySync");
+                button(v,27+i,paused||!app.enabled(k)?Material.GRAY_DYE:Material.PAPER,k,ShadowRules.HELP.get(i)+
+                    " | Valid "+app.data.getLong(path+"valid")+" • false "+app.data.getLong(path+"false")+
+                    (paused?" | TotemGuard pause":""),"explain "+k);
+            }
+            button(v,49,Material.BARRIER,"Stop observation","End current sample","check "+name+" stop");
+        }else if(tab==101){
             v.rows=saved==null?app.desk.timeline(target):saved;
             int start=page*36;
             for(int i=start;i<Math.min(start+36,v.rows.size());i++){
@@ -187,6 +207,10 @@ final class Panel implements Listener {
             button(v,36+i,Material.SPYGLASS,mode,mode.equals("extended")?"5 minutes at 20 TPS":"15 seconds at 20 TPS","check "+name+" "+mode);
         }
         if(app.allowed(staff,"admin")||app.allowed(staff,"review")||app.allowed(staff,"progress"))button(v,8,Material.ARROW,"Back","Online players",null);
+        var head=item(Material.PLAYER_HEAD,name,"Open shadow reviews",true);
+        var meta=(org.bukkit.inventory.meta.SkullMeta)head.getItemMeta();meta.setOwningPlayer(target);head.setItemMeta(meta);
+        v.inventory.setItem(3,head);
+        button(v,5,Material.SPYGLASS,"Shadow reviews","Manual checks and evidence",null);
         button(v,0,Material.CLOCK,"30-second timeline","Open recent events",null);
         button(v,1,Material.COMPARATOR,"Checks and compatibility","Inspect rules and false-positive warnings",null);
         button(v,2,Material.WRITTEN_BOOK,"Sessions","Compare previous means","compare "+name+" sessions");
@@ -205,6 +229,7 @@ final class Panel implements Listener {
     private void action(Player staff,View v,int slot,boolean right){
         Player target=Bukkit.getPlayer(v.target);
         if(!canCheck(staff)||target==null||!staff.canSee(target)){staff.closeInventory();return;}
+        if(v.tab==100&&(slot==3||slot==5)){subpage(staff,target,103,0,null,null);return;}
         if(v.tab==100&&slot==8){show(staff,0,0);return;}
         if(v.tab==100&&(slot==0||slot==1)){subpage(staff,target,101+slot,0,null,null);return;}
         if(v.tab>100){

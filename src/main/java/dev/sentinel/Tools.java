@@ -95,7 +95,9 @@ final class Tools implements Listener {
             var lines=new ArrayList<String>();
             lines.add(args[1]+" • "+id);lines.add(app.analysis.summary(uuid));lines.addAll(app.data.getStringList(id+".history"));
             if(sub.equals("export")){
-                lines.add("Saved review timeline");lines.addAll(app.data.getStringList(id+".lastTimeline"));
+                lines.add("Owner "+app.data.getString(id+".owner","unassigned"));
+                lines.add("Bookmark");lines.addAll(app.data.getStringList(id+".bookmark"));
+                lines.add("Saved review timeline");lines.addAll(app.data.getStringList(id+".lastTimeline"));lines.addAll(app.data.getStringList(id+".after"));
                 if(p!=null){lines.add("Last 30 seconds");lines.addAll(app.desk.timeline(p));}
             }
             if(sub.equals("export")&&p!=null)lines.addAll(app.fights.lines(p,12000,"case"));

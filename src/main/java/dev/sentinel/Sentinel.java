@@ -53,7 +53,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Analysis analysis=new Analysis(this);
     final Panel panel = new Panel(this);
     private final Map<UUID,Float> directions=new HashMap<>();
-    private final Set<UUID> muted = new HashSet<>();
+    final ShadowDesk shadow=new ShadowDesk(this);
+    final Set<UUID> muted = new HashSet<>();
     private File file;
     boolean dirty;
     private double limit;
@@ -322,6 +323,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
             sub="export";
         }
+        if(shadow.command(s,sub,args,admin))return true;
         if(desk.command(s,sub,args,admin))return true;
         if(fights.command(s,sub,args))return true;
         if(precision.command(s,sub,args,admin))return true;
