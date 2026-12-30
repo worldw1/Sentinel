@@ -22,6 +22,23 @@ final class StaffWatch implements Listener {
     private boolean refreshing;
     private String source="bundled";
     private long loadedAt;
+    private boolean lastRefreshFailed;
+    void feed(CommandSender s){
+        if(!networkAccess(s)){s.sendMessage("Requires sentinel.alt");return;}
+        var g=gate;
+        s.sendMessage("VPN feed • "+freshness()+" • "+g.bundled().intervals(false)+" IPv4 and "+g.bundled().intervals(true)+" IPv6 intervals");
+        s.sendMessage("Last refresh failed "+lastRefreshFailed+" • next check "+(!auto()?"off":refreshing?"in progress":nextRefresh<=System.currentTimeMillis()?"due":Instant.ofEpochMilli(nextRefresh))+" • audit only "+auditVpn);
+        int selected=0,released=0;
+        for(Player p:Bukkit.getOnlinePlayers()){
+            if(!visible(s,p.getUniqueId())||!canLink(p))continue;
+            var address=p.getAddress().getAddress();
+            boolean original=bundled.contains(address),live=g.bundled().contains(address);
+            if(original==live)continue;
+            if(live)selected++;else released++;
+            s.sendMessage(p.getName()+" • "+(live?"added to list":"removed from list")+" • "+reason(p));
+        }
+        s.sendMessage("Compared with packaged list • "+selected+" added / "+released+" removed among visible online players. No action taken.");
+    }
     private volatile boolean auditVpn;
     private final java.util.concurrent.atomic.AtomicInteger auditMatches=new java.util.concurrent.atomic.AtomicInteger();
     String freshness(){
@@ -59,7 +76,7 @@ final class StaffWatch implements Listener {
             try{result=VpnFeed.update(cache());}catch(Exception ex){app.getLogger().warning("VPN refresh failed. Keeping previous list.");}
             var ranges=result;
             Bukkit.getScheduler().runTask(app,()->{
-                refreshing=false;nextRefresh=System.currentTimeMillis()+(ranges==null?3600000L:86400000L);
+                refreshing=false;lastRefreshFailed=ranges==null;nextRefresh=System.currentTimeMillis()+(ranges==null?3600000L:86400000L);
                 if(ranges==null||!auto())return;
                 var g=gate;
                 gate=new NetworkPolicy.Gate(g.enabled(),ranges,g.extra(),g.allow(),g.exempt(),g.message());
@@ -115,12 +132,17 @@ final class StaffWatch implements Listener {
             if(section.getStringList(id+".links").stream().anyMatch(x->x.startsWith(token+" ")&&Long.parseLong(x.split(" ")[1])>since)&&++people>=limit)return;
         }
         var visits=section.getStringList(p.getUniqueId()+".links").stream().filter(x->x.startsWith(token+" ")).toList();
+        String last="altLinks."+p.getUniqueId()+".lastHint";
+        long cooldown=Math.clamp(app.getConfig().getInt("alt.hint-cooldown-minutes",60),1,1440)*60000L;
+        if(System.currentTimeMillis()-app.data.getLong(last)<cooldown)return;
         for(var banned:Bukkit.getBannedPlayers()){
             if(banned.getUniqueId().equals(p.getUniqueId()))continue;
             var records=app.data.getStringList("altLinks."+banned.getUniqueId()+".links");
             if(LinkHistory.sharedDays(visits,records,since)<minimum)continue;
-            for(Player staff:Bukkit.getOnlinePlayers())if(staff.canSee(p)&&networkAccess(staff)&&!app.muted.contains(staff.getUniqueId()))
+            for(Player staff:Bukkit.getOnlinePlayers())if(staff.canSee(p)&&networkAccess(staff)&&!app.muted.contains(staff.getUniqueId())){
                 staff.sendMessage("Sentinel • "+p.getName()+" shares a past network with a banned account. Review only. Shared access is common.");
+                app.data.set(last,System.currentTimeMillis());app.dirty=true;
+            }
             break;
         }
     }
@@ -227,7 +249,7 @@ final class StaffWatch implements Listener {
     }
     void linked(CommandSender s,String[] args){
         if(!app.allowed(s,"admin")&&!s.hasPermission("sentinel.alt")){s.sendMessage("Requires sentinel.alt");return;}
-        if(args.length!=2){s.sendMessage("/sentinel alt <username>");return;}
+        if(args.length!=2&&args.length!=3){s.sendMessage("/sentinel alt <username> [other username]");return;}
         if(!alts){s.sendMessage("Network linking is disabled.");return;}
         expire();
         var sec=app.data.getConfigurationSection("altLinks");
@@ -236,6 +258,17 @@ final class StaffWatch implements Listener {
         if(candidates.size()!=1||!visible(s,UUID.fromString(candidates.getFirst()))){s.sendMessage("No unique visible join record.");return;}
         String target=candidates.getFirst();
         var networks=sec.getStringList(target+".links");
+        if(args.length==3){
+            var other=sec.getKeys(false).stream().filter(id->args[2].equalsIgnoreCase(sec.getString(id+".name"))).toList();
+            if(other.size()!=1||other.getFirst().equals(target)||!visible(s,UUID.fromString(other.getFirst()))){
+                s.sendMessage("Choose two distinct visible accounts with retained records.");return;
+            }
+            int minimum=Math.clamp(app.getConfig().getInt("alt.min-shared-days",2),1,90);
+            var result=LinkHistory.compare(networks,sec.getStringList(other.getFirst()+".links"),System.currentTimeMillis()-retention,minimum);
+            s.sendMessage(args[1]+" / "+args[2]+" • "+result.networks()+" shared networks • "+result.dates()+" common UTC dates");
+            s.sendMessage(result.repeatedNetworks()+" networks with at least "+minimum+" shared dates each. Shared dates cannot prove simultaneous use or identity.");
+            return;
+        }
         List<String> matches=new ArrayList<>();
         for(String id:sec.getKeys(false)){
             if(id.equals(target)||!visible(s,UUID.fromString(id)))continue;
@@ -321,10 +354,30 @@ final class StaffWatch implements Listener {
         for(Player p:Bukkit.getOnlinePlayers())if(visible(s,p.getUniqueId())&&app.data.contains(p.getUniqueId()+".owner"))
             s.sendMessage(p.getName()+" • "+app.data.getString(p.getUniqueId()+".owner"));
     }
+    String window(){return active/60000+"m • one review or "+minimum()+" bursts";}
+    void explain(CommandSender s,Player p){
+        if(!access(s)||!visible(s,p.getUniqueId()))return;
+        var row=queue(s,false).stream().filter(x->x.id().equals(p.getUniqueId())).findFirst();
+        s.sendMessage(p.getName()+" • "+window());
+        if(row.isPresent()){
+            var entry=row.get();
+            s.sendMessage((entry.priority()?"Priority":"Observe")+" • "+entry.explanation());
+            s.sendMessage("Latest "+entry.rule()+" • "+Instant.ofEpochMilli(entry.latest()));
+        }else s.sendMessage("Below the current review threshold.");
+        var events=flags.select(System.currentTimeMillis()-active,"").stream().filter(x->p.getUniqueId().equals(x.id())).toList();
+        long held=events.stream().filter(x->x.type().equals("held")).count();
+        s.sendMessage("Excluded "+held+" held signals • "+app.quality.describe(p));
+    }
     void sus(CommandSender s,String[] args){
         boolean admin=app.allowed(s,"admin");
         if(!admin&&!app.allowed(s,"review")&&!s.hasPermission("sentinel.sus")){
             s.sendMessage("Requires sentinel.sus or the Sentinel review role.");return;
+        }
+        if(args.length>0&&args[0].equalsIgnoreCase("why")){
+            Player p=args.length==2?Bukkit.getPlayerExact(args[1]):null;
+            if(p==null||!visible(s,p.getUniqueId()))s.sendMessage("Use /sus why <visible online player>");
+            else explain(s,p);
+            return;
         }
         if(args.length>0&&args[0].equalsIgnoreCase("gui")){
             if(s instanceof Player p)app.panel.sus(p,args.length>1?args[1]:"",0);
