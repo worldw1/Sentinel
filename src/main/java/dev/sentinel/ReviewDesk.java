@@ -47,11 +47,12 @@ final class ReviewDesk {
     }
     void record(Player p,String line){
         app.shadow.record(p,line);
-        logs.computeIfAbsent(p.getUniqueId(),k->new CombatLog()).record(System.nanoTime(),Bukkit.getCurrentTick(),line);
+        logs.computeIfAbsent(p.getUniqueId(),k->new CombatLog(120,Math.clamp(app.getConfig().getInt("shadow-mode.timeline-cap",2048),128,4096))).record(System.nanoTime(),Bukkit.getCurrentTick(),line);
     }
-    List<String> timeline(Player p){
+    List<String> timeline(Player p){return timeline(p,30);}
+    List<String> timeline(Player p,int seconds){
         CombatLog log=logs.get(p.getUniqueId());
-        return log==null?List.of():log.snapshot(System.nanoTime());
+        return log==null?List.of():log.snapshot(System.nanoTime(),seconds);
     }
     void freeze(Player p,String alert){
         app.shadow.start(p);

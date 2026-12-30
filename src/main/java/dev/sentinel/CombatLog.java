@@ -5,20 +5,24 @@ import java.util.*;
 final class CombatLog {
     record Event(long time,int tick,String label){}
     private final ArrayDeque<Event> events=new ArrayDeque<>();
-    private static final long SPAN=30_000_000_000L;
+    private final long span;
+    private final int cap;
+    CombatLog(){this(30,1024);}
+    CombatLog(int seconds,int cap){this.span=seconds*1000000000L;this.cap=cap;}
     private void prune(long now){
-        while(!events.isEmpty()&&now-events.getFirst().time>=SPAN)events.removeFirst();
+        while(!events.isEmpty()&&now-events.getFirst().time>=span)events.removeFirst();
     }
     boolean empty(long now){prune(now);return events.isEmpty();}
     void record(long now,int tick,String label){
         prune(now);
-        if(events.size()>=1024)events.removeFirst();
+        if(events.size()>=cap)events.removeFirst();
         events.addLast(new Event(now,tick,label));
     }
-    List<String> snapshot(long now){
+    List<String> snapshot(long now){return snapshot(now,30);}
+    List<String> snapshot(long now,int seconds){
         prune(now);
         List<String> out=new ArrayList<>();
-        for(var e:events)out.add("-"+(now-e.time)/1000000+"ms t"+e.tick+" • "+e.label);
+        for(var e:events)if(now-e.time<seconds*1000000000L)out.add("-"+(now-e.time)/1000000+"ms t"+e.tick+" • "+e.label);
         return out;
     }
     static boolean comparable(double[] before,double[] after){
