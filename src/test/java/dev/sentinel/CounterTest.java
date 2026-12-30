@@ -52,6 +52,29 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        assert FightSeries.groups(java.util.List.of(java.util.Map.entry("combat",5),java.util.Map.entry("utility",6)))==1;
+        assert FightSeries.groups(java.util.List.of(java.util.Map.entry("combat",5),java.util.Map.entry("combat",8),java.util.Map.entry("inventory",20)))==2;
+        FightSeries f213=new FightSeries();
+        for(int i=0;i<20;i++){
+            assert f213.add(new FightSeries.Point(i,1,"blast",50000+i%2*2000));
+            assert !f213.add(new FightSeries.Point(i,1,"blast",50000));
+        }
+        assert !f213.report(21,12000,20,90,2000).qualifies();
+        for(int i=0;i<3;i++)f213.add(new FightSeries.Point(250+i,2,"blast",51000));
+        var report213=f213.report(255,12000,20,90,2000);
+        assert report213.qualifies()&&report213.matches()==23&&report213.fights()==2&&report213.streak()==23;
+        assert !f213.report(255,12000,20,90,1999).qualifies();
+        assert !f213.report(255,12000,30,90,2000).qualifies();
+        f213.add(new FightSeries.Point(256,2,"different",51000));
+        assert !f213.report(257,12000,20,90,2000).qualifies();
+        assert f213.report(257,10,20,90,2000).count()==4;
+        assert f213.report(12256,12000,20,90,2000).count()==0;
+        assert FightSeries.required(20,24,119,19.5)==20;
+        assert FightSeries.required(20,25,119,19.5)==30;
+        assert FightSeries.required(20,0,120,20)==30;
+        assert FightSeries.required(20,0,10,19.4)==30;
+        for(int i=0;i<250;i++)f213.add(new FightSeries.Point(i,1,"a",0));
+        assert f213.report(250,12000,20,90,2000).count()==160;
         var timed=new PrecisionSeries();
         for(int i=0;i<30;i++){
             assert timed.add(i,i*100000000L,i<3?72000000:50000000+i%2*500000,null);
