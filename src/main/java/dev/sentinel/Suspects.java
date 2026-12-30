@@ -8,27 +8,28 @@ final class Suspects {
     }
     static String family(String rule){
         String r=rule.toLowerCase(Locale.ROOT);
-        if(r.startsWith("grim")||r.startsWith("airborne simulation")||r.startsWith("totem")||r.startsWith("doublehand")||r.startsWith("inventoryclose")||r.startsWith("autototem")||r.contains("totemguard")||r.startsWith("manual"))return "";
+        if(r.contains("grim")||r.contains("totem")||r.startsWith("airborne simulation")||r.startsWith("doublehand")||r.startsWith("inventoryclose")||r.startsWith("manual"))return "";
         if(r.contains("anchor"))return "anchor";
         if(r.contains("crystal")||r.contains("obsidian")||r.contains("weakness"))return "crystal";
         if(r.startsWith("auto")||r.contains("shield"))return "utility";
         return "other";
     }
     private static final class Summary {
-        int reviews,events,bursts;
+        int reviews,events,bursts;boolean reviewed;
         final Set<String> evidence=new HashSet<>();
         long lastBurst=Long.MIN_VALUE;
         FlagLog.Row latest;
         void accept(FlagLog.Row row){
             if(latest==null||row.time()>latest.time())latest=row;
             events++;
-            if(row.type().equals("review"))reviews++;
+
             if(lastBurst==Long.MIN_VALUE||row.time()-lastBurst>=5000){
-                bursts++;
+                bursts++;reviewed=false;
                 String group=family(row.rule());
                 if(!group.equals("other"))evidence.add(group);
                 lastBurst=row.time();
             }
+            if(!reviewed&&row.type().equals("review")){reviews++;reviewed=true;}
         }
     }
     static List<Entry> rank(List<FlagLog.Row> rows,Set<UUID> hidden,Set<UUID> online,boolean all,long now,long window,int minimum){
