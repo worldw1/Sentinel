@@ -112,3 +112,12 @@ fight-review:
 shadow-mode:
   enabled: true
   minimum: 100
+  history-days: 30
+  case-cap: 500
+  timeline-cap: 2048
+  auto-pause: true
+  discord: false
+  # Optional per-rule overrides. New rules default to shadow.
+  checks:
+    CrystalPredictC: shadow
+    AnchorMacroC: shadow
