@@ -3,7 +3,9 @@ package dev.sentinel;
 import java.util.*;
 
 final class FightSeries {
-    record Point(int tick,int fight,String action,long us){}
+    record Point(int tick,int fight,String action,long us,long firstUs){
+        Point(int tick,int fight,String action,long us){this(tick,fight,action,us,-1);}
+    }
     record Report(int count,int matches,int fights,int streak,String action,double mean,double spread,boolean qualifies){
         String display(){
             if(count==0)return "no eligible samples";
@@ -32,15 +34,16 @@ final class FightSeries {
             while(!sorted.get(j).action.equals(q.action)||q.us-sorted.get(j).us>width)j++;
             if(i-j+1>best){best=i-j+1;lo=sorted.get(j).us;hi=q.us;mode=q.action;}
         }
-        Map<Integer,Integer> fights=new HashMap<>();
+        Map<Integer,Integer> fights=new HashMap<>(),totals=new HashMap<>();
         int run=0;double sum=0;
         for(var r:sample){
-            sum+=r.us/1000.0;
+            totals.merge(r.fight,1,Integer::sum);sum+=r.us/1000.0;
             if(r.action.equals(mode)&&r.us>=lo&&r.us<=hi){
                 run++;fights.merge(r.fight,1,Integer::sum);
             }else run=0;
         }
-        int independent=(int)fights.values().stream().filter(n->n>=3).count();
+        fights.entrySet().removeIf(e->e.getValue()<3||e.getValue()*100<percent*totals.get(e.getKey()));
+        int independent=fights.size();
         return new Report(sample.size(),best,independent,run,mode,sum/sample.size(),(hi-lo)/1000.0,
             run>=3&&fights.getOrDefault(sample.getLast().fight,0)>=3&&independent>=2&&sample.size()>=minimum&&best*100>=percent*sample.size());
     }
@@ -49,6 +52,30 @@ final class FightSeries {
         if(samples.isEmpty())return "";
         var values=samples.stream().mapToLong(Point::us).sorted().toArray();
         int n=values.length;
+        if(mode.equals("phasepairs")){
+            if(samples.getFirst().firstUs<0)return "";
+            long[] first=samples.stream().mapToLong(Point::firstUs).sorted().toArray();
+            return String.format(Locale.ROOT,"n=%d • phase medians %.2f / %.2fms • %d tick-aligned pairs%s",n,
+                median(first)/1000.0,median(values)/1000.0,samples.stream().filter(FightSeries::alignedPoint).count(),n<10?" • small sample":"");
+        }
+        if(mode.equals("drift")){
+            if(n<12)return "Need 12 samples for drift • "+n+" collected";
+            int half=n/2;
+            double early=median(samples.subList(0,half).stream().mapToLong(Point::us).sorted().toArray());
+            double late=median(samples.subList(n-half,n).stream().mapToLong(Point::us).sorted().toArray());
+            return String.format(Locale.ROOT,"%d per half • %.2fms → %.2fms • change %+.2fms",half,early/1000,late/1000,(late-early)/1000);
+        }
+        if(mode.equals("spacing")){
+            int same=0,within=0,previous=-1;
+            for(int i=1;i<n;i++){
+                Point a=samples.get(i-1),b=samples.get(i);
+                if(a.fight!=b.fight){previous=-1;continue;}
+                int gap=b.tick-a.tick;
+                if(previous>=0){within++;if(previous==gap)same++;}
+                previous=gap;
+            }
+            return within==0?"Need three actions in one fight":same+"/"+within+" adjacent tick gaps repeated within fights";
+        }
         if(mode.equals("tickgrid")){
             long aligned=Arrays.stream(values).filter(FightSeries::nearTick).count();
             return aligned+"/"+n+" near 50ms boundaries • "+(aligned*10>=9L*n?"tick dominated":"mixed timing");
@@ -61,6 +88,8 @@ final class FightSeries {
         return String.format(Locale.ROOT,"n=%d • median %.2fms • middle 50%% %.2f–%.2fms%s",n,
             (values[(n-1)/2]+values[n/2])/2000.0,values[(n-1)/4]/1000.0,values[3*(n-1)/4]/1000.0,n<10?" • small sample":"");
     }
+    private static double median(long[] sorted){return (sorted[(sorted.length-1)/2]+sorted[sorted.length/2])/2.0;}
+    private static boolean alignedPoint(Point p){return nearTick(p.us)||p.firstUs>=0&&nearTick(p.firstUs);}
     private static boolean nearTick(long us){
         long remainder=us%50000;
         return remainder<=1500||remainder>=48500;
@@ -68,7 +97,7 @@ final class FightSeries {
     boolean aligned(int now){
         int n=0,aligned=0;
         for(Point row:rows)if(now-row.tick<12000){
-            n++;if(nearTick(row.us))aligned++;
+            n++;if(alignedPoint(row))aligned++;
         }
         return n>0&&aligned*100>=90*n;
     }
