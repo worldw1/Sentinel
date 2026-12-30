@@ -127,6 +127,22 @@ final class Diagnostics implements Listener {
         }
         return copy;
     }
+    boolean grouped(UUID id){
+        Trace t=traces.get(id);if(t==null)return false;
+        synchronized(t){
+            long now=System.nanoTime();
+            var it=t.frames.descendingIterator();
+            if(!it.hasNext())return false;
+            var f=it.next();
+            for(int i=0;i<5&&now-f.time()<300_000_000L;i++){
+                var previous=it.hasNext()?it.next():null;
+                if(PrecisionSeries.grouped(f,previous==null?0:previous.time()))return true;
+                if(previous==null)break;
+                f=previous;
+            }
+        }
+        return false;
+    }
     private void evaluate(){
         if(!app.getConfig().getBoolean("diagnostics.reviews",false))return;
         int tick=Bukkit.getCurrentTick();

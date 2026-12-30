@@ -43,6 +43,7 @@ final class Totems implements Listener {
         if (slot==null || p.getInventory().getItem(slot).getType()!=Material.TOTEM_OF_UNDYING) return;
         UUID id = p.getUniqueId();
         boolean manual = watching.remove(id)!=null;
+        plugin.precision.pop(p,slot);
         plugin.timing.pop(p);
         Pop previous = pending.put(id,new Pop(Bukkit.getCurrentTick(),slot,manual,plugin.analysis.healthy(p)?layout(p):0));
         if (previous!=null && previous.manual()) plugin.report(p,"Manual check interrupted by another pop");

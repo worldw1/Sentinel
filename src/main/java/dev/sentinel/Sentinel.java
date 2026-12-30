@@ -32,6 +32,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
     final Diagnostics diagnostics=new Diagnostics(this);
+    final CombatPrecision precision=new CombatPrecision(this);
     final AnchorRecorder recorder=new AnchorRecorder(this);
     final Investigation investigation=new Investigation(this);
     final SessionReview sessions=new SessionReview(this);
@@ -70,7 +71,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.start();
         diagnostics.start();
-        for(Listener listener:List.of(recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(precision,recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -90,6 +91,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             combat.tick(tick);
             monitor.tick(tick);
             recorder.expire(tick);
+            precision.tick(tick);
             anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
@@ -116,6 +118,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         sessions.configure();
         investigation.configure();
         recorder.configure();
+        precision.configure();
         bursts.clear();
         manualWeakness.reset();
         weakness.reset();
@@ -136,7 +139,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { diagnostics.stop(); investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
+    public void onDisable() { precision.shutdown(); diagnostics.stop(); investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -183,10 +186,12 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void crystal(EntityPlaceEvent e) {
         if (e.getEntity() instanceof EnderCrystal && e.getPlayer()!=null) {
+            long placed=System.nanoTime();
+            precision.place(e.getPlayer(),e.getEntity().getUniqueId(),placed);
             bursts.place(e.getPlayer(),"crystal");
             timing.placement(e.getPlayer());
             directions.put(e.getEntity().getUniqueId(),e.getPlayer().getLocation().getYaw());
-            crystals.put(e.getEntity().getUniqueId(), new Crystal(e.getPlayer().getUniqueId(), System.nanoTime()));
+            crystals.put(e.getEntity().getUniqueId(), new Crystal(e.getPlayer().getUniqueId(), placed));
         }
     }
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
@@ -208,6 +213,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Crystal tracked=crystals.remove(id);
         if (tracked!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
+            if(player!=null)precision.confirmed(player,id,h.nanos());
             if(player!=null)investigation.broken(player,h.nanos());
             if(player!=null)sessions.crystal(player,h.nanos());
             if(player!=null)bursts.crystal(player,h.nanos());
@@ -255,6 +261,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         String id=p.getUniqueId().toString();
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
+        if(review)precision.existingReview(p,lower);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
              (lower.startsWith("grim") && !lower.matches(".*(reach|hitbox|aim|interact|combat).*")))?"movement":"combat";
@@ -301,6 +308,11 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(sub.equals("evidence")&&args.length==3&&args[2].equalsIgnoreCase("export")){
+            if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
+            sub="export";
+        }
+        if(precision.command(s,sub,args,admin))return true;
         if(investigation.command(s,sub,args,admin))return true;
         if(services.command(s,sub,args,admin))return true;
         if(sessions.command(s,sub,args,admin))return true;
