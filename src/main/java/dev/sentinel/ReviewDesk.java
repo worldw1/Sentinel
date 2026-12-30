@@ -47,7 +47,7 @@ final class ReviewDesk {
     }
     void record(Player p,String line){
         app.shadow.record(p,line);
-        logs.computeIfAbsent(p.getUniqueId(),k->new CombatLog(120,Math.clamp(app.getConfig().getInt("shadow-mode.timeline-cap",2048),128,4096))).record(System.nanoTime(),Bukkit.getCurrentTick(),line);
+        logs.computeIfAbsent(p.getUniqueId(),k->new CombatLog(180,Math.clamp(app.getConfig().getInt("shadow-mode.timeline-cap",2048),128,4096))).record(System.nanoTime(),Bukkit.getCurrentTick(),line);
     }
     List<String> timeline(Player p){return timeline(p,30);}
     List<String> timeline(Player p,int seconds){
@@ -61,14 +61,39 @@ final class ReviewDesk {
         copy.add(0,Instant.now()+" • "+alert);
         app.data.set(p.getUniqueId()+".lastTimeline",copy);app.dirty=true;
     }
+    private final Map<UUID,Map<String,int[]>> heat=new HashMap<>();
+    List<String> timing(UUID id){
+        var lines=new ArrayList<String>();
+        lines.add("Timing heatmap • <50 / 50–99 / 100–149 / 150–199 / 200–249 / 250+ ms");
+        heat.getOrDefault(id,Map.of()).forEach((key,bins)->{
+            int peak=Arrays.stream(bins).max().orElse(1);
+            StringBuilder bars=new StringBuilder();
+            for(int n:bins)bars.append("·▁▂▃▄▅▆▇█".charAt(n==0?0:Math.max(1,(int)(8L*n/peak))));
+            lines.add(key+" "+bars+" "+Arrays.toString(bins));
+        });
+        sessions.getOrDefault(id,Map.of()).forEach((key,stats)->{
+            var previous=app.data.getDoubleList(id+".means."+key);
+            double avg=previous.stream().mapToDouble(x->x).average().orElse(0);
+            lines.add(String.format(Locale.ROOT,"%s • now %.1fms (%d) • prior sessions %d%s",key,stats.getAverage(),stats.getCount(),previous.size(),
+                previous.isEmpty()?"":String.format(Locale.ROOT," • mean %.1fms • difference %+.1fms",avg,stats.getAverage()-avg)));
+        });
+        if(lines.size()==1)lines.add("No eligible timings this session");
+        return lines;
+    }
     void observe(UUID id,String key,long us){
         if(!key.equals("CrystalAdaptive")&&!key.equals("AnchorAdaptive"))return;
+        heat.computeIfAbsent(id,x->new TreeMap<>()).computeIfAbsent(key,x->new int[6])[(int)Math.min(5,us/50000)]++;
         sessions.computeIfAbsent(id,k->new HashMap<>()).computeIfAbsent(key,k->new DoubleSummaryStatistics()).accept(us/1000.0);
     }
     void archive(UUID id){
-        Map<String,DoubleSummaryStatistics> values=sessions.remove(id);if(values==null)return;
+        heat.remove(id);Map<String,DoubleSummaryStatistics> values=sessions.remove(id);if(values==null)return;
         String path=id+".combatSessions";var saved=new ArrayList<>(app.data.getStringList(path));
         values.forEach((k,v)->{
+            if(v.getCount()>=3){
+                String kpath=id+".means."+k;
+                var prior=app.data.getDoubleList(kpath);prior.addFirst(v.getAverage());
+                app.data.set(kpath,new ArrayList<>(prior.subList(0,Math.min(10,prior.size()))));
+            }
             if(v.getCount()>=3)saved.add(0,String.format(Locale.ROOT,"%s %s • %d samples • %.2fms mean",Instant.now(),k,v.getCount(),v.getAverage()));
         });
         app.data.set(path,new ArrayList<>(saved.subList(0,Math.min(saved.size(),30))));app.dirty=true;

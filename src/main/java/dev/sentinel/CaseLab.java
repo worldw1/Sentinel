@@ -121,7 +121,7 @@ final class CaseLab {
         if(!admin&&!s.hasPermission("sentinel.check")){s.sendMessage("Requires sentinel.check");return true;}
         boolean mod=admin||s.hasPermission("sentinel.moderate");
         String op=a.length>1?a[1]:"dashboard";
-        if(cmd.equals("performance")){s.sendMessage(performance());return true;}
+        if(cmd.equals("performance")){s.sendMessage(performance());app.fights.costs().forEach(s::sendMessage);return true;}
         if(cmd.equals("cases")||shadow&&op.equals("dashboard")){
             if(s instanceof Player viewer)app.panel.lab(viewer);else s.sendMessage(performance());return true;
         }
@@ -163,7 +163,7 @@ final class CaseLab {
         Player p=Bukkit.getPlayerExact(shadow&&op.equals("history")&&a.length>2?a[2]:op);
         if(p==null||s instanceof Player viewer&&!viewer.canSee(p)){s.sendMessage("Choose a visible online player.");return true;}
         if(cmd.equals("replay")){
-            int seconds=a.length>2&&a[2].equals("120")?120:a.length>2&&a[2].equals("60")?60:30;
+            int seconds=a.length>2&&a[2].equals("180")?180:a.length>2&&a[2].equals("120")?120:a.length>2&&a[2].equals("60")?60:30;
             if(s instanceof Player viewer)app.panel.replay(viewer,p,seconds);else app.desk.timeline(p,seconds).forEach(s::sendMessage);
         }else if(shadow&&!op.equals("history")){
             var list=cases(p);if(mod&&!list.isEmpty())label(s,list.getFirst(),a[2]);else s.sendMessage("A case and moderator access are required.");

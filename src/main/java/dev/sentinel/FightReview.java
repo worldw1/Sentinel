@@ -336,6 +336,19 @@ final class FightReview implements Listener {
     void prior(Player p){
         State s=states.get(p.getUniqueId());if(s!=null)s.cooldown=Bukkit.getCurrentTick();
     }
+    private final Map<String,long[]> times=new TreeMap<>();
+    List<String> costs(){
+        List<String> lines=new ArrayList<>();
+        times.forEach((key,t)->lines.add(String.format(Locale.ROOT,"%s • %d samples • mean %.1fµs • peak %.1fµs",key,t[0],t[1]/(1000.0*t[0]),t[2]/1000.0)));
+        return lines;
+    }
+    void watching(CommandSender s){
+        watches.forEach((id,w)->{
+            Player staff=Bukkit.getPlayer(id),subject=Bukkit.getPlayer(w.target);
+            if(staff!=null&&subject!=null&&(!(s instanceof Player v)||v.canSee(subject)&&v.canSee(staff)))
+                s.sendMessage(staff.getName()+" → "+subject.getName()+" • "+remaining(staff,subject));
+        });
+    }
     void tick(int tick){
         boolean external=app.totems.external();
         for(var entry:states.entrySet()){
@@ -348,6 +361,8 @@ final class FightReview implements Listener {
             for(var it=s.pending.iterator();it.hasNext();){
                 var c=it.next();if(tick-c.row.tick()<2)break;
                 it.remove();if(!enabled(c.key))continue;
+                long began=System.nanoTime();
+                try{
                 var series=s.series.computeIfAbsent(c.key,k->new FightSeries());
                 if(!series.add(c.row))continue;
                 for(Watch w:watches.values())if(w.target.equals(entry.getKey())&&w.mode.equals("session")&&c.row.tick()-w.start>=0)
@@ -373,6 +388,11 @@ final class FightReview implements Listener {
                 if(!r.qualifies())continue;
                 s.active.put(c.key,tick);
                 if(alert==null)alert=c.key+" • "+r.display();
+                }finally{
+                    long elapsed=System.nanoTime()-began;
+                    long[] t=times.computeIfAbsent(c.key,k->new long[3]);
+                    t[0]++;t[1]+=elapsed;t[2]=Math.max(t[2],elapsed);
+                }
             }
             if(alert!=null&&(s.cooldown==null||tick-s.cooldown>=app.analysis.cooldown)){
                 s.cooldown=tick;
