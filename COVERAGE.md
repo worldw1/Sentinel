@@ -1,5 +1,46 @@
 # Sentinel 2.1 coverage by worldw1
 
+## Login checks and staff flags
+
+**Upgrade notice** — VPN blocking and shared-network history are enabled by default. Verify that Paper sees each player's real address before deployment. Behind a proxy, restrict backend access and use authenticated forwarding. A shared proxy address can lead to mass blocking or misleading links. Set vpn.enabled and alt.enabled to false until forwarding is correct.
+
+| Command | What staff see |
+| --- | --- |
+| `/sentinel vpn` | Blocking status and VPN refusals since startup |
+| `/sentinel alt Alex` | Up to 30 other accounts that shared an exact public address with Alex, including offline records |
+| `/flags` or `/flags newest Alex` | Latest eight events, timestamps, check names and counts |
+| `/flags active` | Counts grouped by account name, check and category in the last ten minutes |
+| `/flags all Alex 2` | Page two of Alex's retained history. Omit Alex for everyone |
+| `/flags types 2` | Page two of the registered check catalogue |
+
+Use /sentinel flags if another plugin owns /flags. Use /flags all player 123 for a numeric name. Grant sentinel.flags or the review role for flag history. Grant sentinel.alt separately for account links and VPN status. Operators and Sentinel administrators can use both. Results go only to the requester.
+
+History starts at installation. It keeps up to 2,000 progress, review and VPN refusal events for 30 days. Counts cover the selected window, including repeated notifications. Active means recent, not confirmed cheating. Manual observations and silent Shadow Mode samples stay separate. The refusal counter includes bursts beyond the bounded 128-entry pending log.
+
+### Configuration
+
+Merge these sections into plugins/Sentinel/config.yml and run /sentinel reload.
+
+```yaml
+vpn:
+  enabled: true
+  message: "VPN network detected. Disconnect your VPN or contact staff."
+  allow-ranges: []
+  extra-ranges: []
+  exempt-uuids: []
+alt:
+  enabled: true
+  days: 30
+flags:
+  active-minutes: 10
+```
+
+Sentinel compares public addresses against a bundled [X4BNet VPN list](https://github.com/X4BNet/lists_vpn) locally. It uses the VPN-only IPv4 and IPv6 snapshot, not the broader datacenter list. Its MIT notice and upstream attribution are in src/main/resources/vpn-networks.txt. List data is updated with plugin builds, never fetched at login. Unknown exits can pass and reassigned addresses can match incorrectly. No provider gets player addresses.
+
+For a mistaken block add the verified account UUID to exempt-uuids on authenticated servers or a narrowly scoped numeric address or CIDR to allow-ranges. Allow rules take priority. Use extra-ranges to supplement the snapshot. Example on staging only — add the tester's public IP to extra-ranges, reload and reconnect, then remove the test entry and reload. Already connected players are unaffected.
+
+Only successful joins create alt records. Sentinel stores up to five keyed address fingerprints per UUID, with last-seen times and the latest username. Retention is configurable from 1 to 90 days. Keep network.key and counts.yml private and inform players about this processing. Disabling alt stops collection and lookups. Old entries expire on schedule. Households, campuses and shared carriers can match. A link alone never causes a kick or ban.
+
 ## Shadow Mode 2.0
 
 Run `/sentinel shadow dashboard` or `/sentinel cases`. Select a player and open the spyglass. The queue shows visible online players with pending counts and staff assignments. The archive holds up to 500 cases across the server for up to 30 days. Each stores up to 40 preceding events. Live timelines are server events, not video.
