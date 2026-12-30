@@ -1,5 +1,33 @@
 # Sentinel 2.1 coverage by worldw1
 
+## Shadow Mode
+
+Open `/sentinel investigate Alex` and click the head or spyglass. The new rules collect local evidence by default. They never add violations, punish players or send Discord alerts. Existing checks keep their own settings.
+
+- Run `/sentinel check Alex MODE` with prediction, replacement, macro, swap, pearl, shield, itemuse, interruption, consistency, forensic. Forensic watches ten minutes at 20 TPS. The others run for 15 seconds. Stop early with `/sentinel check Alex stop`. Interruption and consistency reuse existing observations. Itemuse includes repair timing alongside the existing AutoMendB check.
+- Use `/sentinel health` for TPS and integrations. Use `/sentinel confidence Alex` for network conditions and the fraction of eligible updates with a qualifying window over 7 and 30 UTC days. Windows overlap. These counts cannot estimate guilt.
+- Read `/sentinel shadow Alex` before labelling the latest qualifying result with `/sentinel shadow Alex valid` or `false`. Labels are advisory. The dashboard shows totals for each rule.
+- Use `/sentinel reconstruct Alex` for up to 80 prior events and 40 more over five seconds after the last review. A newer review replaces this capture. Use `/sentinel bookmark Alex` to replace the saved live timeline, `/sentinel search Alex crystal` to search history and snapshots, and `/sentinel assign Alex Sam` to record an online reviewer. Export with `/sentinel evidence Alex export`. Grant sentinel.check for inspection and add sentinel.moderate for labels, assignment, bookmarks and exports.
+- Keep shadow-mode.enabled true during calibration. Set it to false and restart to allow local review chat after shadow-mode.minimum samples (100 by default, range 12 to 160). The fight-review minimum, matching percentage and timing width still apply. At least two fights must each supply three matching events. Use `/sentinel checks CrystalReplace off` as admin to disable one rule.
+- These checks use server events during recent melee combat. Grouped inputs, unhealthy connections and duplicate samples in a tick are filtered. Plugins can still change event timing. Grim retains movement and packet enforcement. TotemGuard pauses CrystalInventorySync. No new refill logic runs.
+
+- **CrystalPredictionB** — Confirmed placement to attack by slot
+- **CrystalReplace** — Explosion to same-base replacement
+- **CrystalBurstC** — Time across four confirmed blasts
+- **CrystalInventorySync** — Inventory click to placement
+- **CrystalDamageResponse** — Incoming melee to crystal placement
+- **AnchorMacroB** — Charge, swap and trigger order
+- **AnchorSwapBack** — Return to pre-trigger slot
+- **AnchorChain** — Trigger to next placement
+- **SafeAnchorAdaptive** — Covered cycles by health band
+- **AutoObsidianB** — Base to blast through placement
+- **AutoWebB** — Movement to web by opponent stance
+- **AutoPearlCatch** — Opponent pearl to follow-up throw
+- **AutoShieldB** — Shield input by incoming weapon
+- **AutoToolB** — Tool selection to block damage
+- **CombatSequenceB** — Three consecutive action types
+
+
 Paper 1.21.11. Implemented means an event or measurement is recorded. Heuristic means repeated evidence can request review. Partial means only context or a separate validator is available. Unsupported means Sentinel lacks the required data. A check cannot identify a client by name.
 
 ## Packet and physics validation boundaries

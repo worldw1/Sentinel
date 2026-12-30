@@ -1,3 +1,14 @@
+## 2.1.5
+
+Shadow Mode and staff investigations by worldw1 for Paper 1.21.11 and Java 21.
+
+- Observe 15 new combat patterns silently by default. Existing checks retain their settings.
+- Open /sentinel investigate Alex and select the spyglass for manual observations, history and feedback counts.
+- Reconstruct the events around a review, bookmark a timeline and assign staff.
+- Leave movement and packet enforcement to Grim. Pause inventory sync with TotemGuard.
+
+Back up counts.yml and config.yml before upgrading. Use a staging server before enabling staff notifications. Live compatibility testing is pending.
+
 ## 2.1.4
 
 Combat investigations by worldw1 for Paper 1.21.11 and Java 21.
