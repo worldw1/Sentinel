@@ -24,6 +24,7 @@ final class TimingLab implements Listener {
         final Map<String,TimingSeries> series=new TreeMap<>();
         final Deque<String> actions=new ArrayDeque<>();
         final List<Observation> queued=new ArrayList<>();
+        String damageSource="";
         long start=System.nanoTime(),lastBlast,damage,opened,click,xp,charge,apple,placed,pop;
         double health;
         Location anchor;
@@ -337,7 +338,7 @@ final class TimingLab implements Listener {
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void damage(EntityDamageByEntityEvent e){
         if(e.getEntity() instanceof Player p && e.getFinalDamage()>0){
-            Trace t=trace(p);if(t!=null){t.damage=System.nanoTime();action(t,"damage from "+e.getDamager().getType());}
+            Trace t=trace(p);if(t!=null){t.damageSource=e.getDamager().getType().name();t.damage=System.nanoTime();action(t,"damage from "+e.getDamager().getType());}
         }
     }
     private boolean gap(Material m){return m==Material.GOLDEN_APPLE || m==Material.ENCHANTED_GOLDEN_APPLE;}
@@ -360,7 +361,8 @@ final class TimingLab implements Listener {
         if(!(entity.getShooter() instanceof Player p))return;
         Trace t=trace(p);if(t==null)return;
         long now=System.nanoTime();
-        if(entity instanceof EnderPearl){interval(t,"AutoPearlB",t.damage,now,150);t.damage=0;}
+        if(entity instanceof EnderPearl){double ms=elapsed(t.damage,now);
+            add(t,"AutoPearlB",ms,ms<=150,Objects.hash(bucket(ms),t.damageSource),"damage from "+t.damageSource);t.damage=0;}
         if(entity instanceof ThrownPotion && t.swap!=null && (t.swap.item()==Material.SPLASH_POTION || t.swap.item()==Material.LINGERING_POTION))
             arm(t,p,"AutoPotC",now);
         if(entity instanceof ThrownExpBottle && app.patterns.mending(p)){
