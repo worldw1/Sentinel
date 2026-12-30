@@ -52,6 +52,43 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        UUID onlineId=UUID.randomUUID(),offlineId=UUID.randomUUID();
+        var visibleIds=java.util.Set.of(onlineId);
+        var queue=new FlagLog();
+        queue.add(new FlagLog.Row(1,onlineId,"Before","Expired","review"));
+        queue.add(new FlagLog.Row(20000,onlineId,"Alex","VPN","login denied"));
+        for(int i=0;i<20;i++)queue.add(new FlagLog.Row(12000+i,onlineId,"Alex","Crystal","progress"));
+        queue.add(new FlagLog.Row(17000,onlineId,"Alex","Crystal","progress"));
+        assert Suspects.rank(queue.select(0,""),java.util.Set.of(),visibleIds,false,30000,20000,3).isEmpty();
+        queue.add(new FlagLog.Row(22000,onlineId,"Alex","Anchor","progress"));
+        queue.add(new FlagLog.Row(20000,offlineId,"Sam","Crystal","review"));
+        var suspects=Suspects.rank(queue.select(0,""),java.util.Set.of(),visibleIds,false,30000,20000,3);
+        assert suspects.size()==1&&suspects.getFirst().rule().equals("Anchor")&&suspects.getFirst().events()==22;
+        var everyone=Suspects.rank(queue.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3);
+        assert everyone.size()==2&&everyone.getFirst().id().equals(onlineId);
+        assert everyone.getFirst().priority()&&!everyone.getLast().priority();
+        var excluded=new FlagLog();
+        excluded.add(new FlagLog.Row(21000,onlineId,"Alex","Grim","review"));
+        excluded.add(new FlagLog.Row(22000,onlineId,"Alex","AutoTotemF 10K","review"));
+        excluded.add(new FlagLog.Row(23000,onlineId,"Alex","CrystalPredictC","held"));
+        assert Suspects.rank(excluded.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3).isEmpty();
+        excluded.add(new FlagLog.Row(24000,onlineId,"Alex","CrystalReplace","review"));
+        excluded.add(new FlagLog.Row(24100,onlineId,"Alex","AnchorMacroC","review"));
+        assert !Suspects.rank(excluded.select(0,""),java.util.Set.of(),visibleIds,true,30000,20000,3).getFirst().priority();
+        var timeline=new CombatLog(180,4);
+        timeline.record(0,1,"start");
+        assert timeline.snapshot(150000000000L,180).size()==1&&timeline.snapshot(150000000000L,120).isEmpty();
+        assert timeline.empty(180000000000L);
+        for(String invalid:java.util.List.of("1.2.3.4/1","localhost","::/0","127.0.0.1/32")){
+            try{VpnFeed.validate(java.util.List.of(invalid));throw new AssertionError("accepted invalid feed");}
+            catch(IllegalArgumentException expected){}
+        }
+        try(var input=NetworkPolicy.class.getResourceAsStream("/vpn-networks.txt")){
+            var snapshot=new String(input.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            VpnFeed.validate(snapshot.lines().filter(x->!x.isBlank()&&!x.startsWith("#")).toList());
+        }catch(java.io.IOException e){throw new AssertionError(e);}
+        assert Suspects.rank(queue.select(0,""),visibleIds,visibleIds,true,30000,20000,3).size()==1;
+        System.out.println("Suspect ranking, visibility, burst grouping and expiry passed");
         try{
             var vpn=NetworkPolicy.bundled();
             var v4=java.net.InetAddress.getByName("2.26.8.1");
