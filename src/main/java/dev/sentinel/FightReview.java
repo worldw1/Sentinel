@@ -18,7 +18,9 @@ final class FightReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Watch> watches=new HashMap<>();
+    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds");
     private static final class Network {
+        final Map<String,Integer> reasons=new TreeMap<>();
         final Deque<String> sequence=new ArrayDeque<>();
         int count,paused,peak;final Map<String,Integer> observed=new TreeMap<>();long total;
         void sample(Player p,boolean clean){count++;total+=p.getPing();peak=Math.max(peak,p.getPing());if(!clean)paused++;}
@@ -175,6 +177,8 @@ final class FightReview implements Listener {
         s.base=null;
         if(cycle!=null){
             s.base=cycle.base;
+            if(s.previous.equals("anchor")&&s.transition==s.anchor&&cycle.at>=s.anchor)
+                add(s,"AnchorToCrystal","hit "+Math.round(elapsed/5e6)*5+"ms",cycle.at-s.anchor);
             add(s,"CrystalPredictC","after "+s.previous,elapsed);
             if(cycle.previous!=0&&cycle.previous==s.blast&&cycle.at>=cycle.previous)
                 add(s,"CrystalChainC","replace "+Math.round((cycle.at-cycle.previous)/5e6)*5+"ms",now-cycle.previous);
@@ -199,6 +203,8 @@ final class FightReview implements Listener {
     void anchor(Player p,long start,long charge,long trigger,long cover,String side,org.bukkit.Location at){
         State s=recent(p);if(s==null||!healthy(p))return;
         String path=cover==0?"charge-trigger":cover<charge?"cover-charge-trigger":"charge-cover-trigger";
+        if(s.previous.equals("crystal")&&s.transition==s.blast&&start>=s.blast)
+            add(s,"CrystalToAnchor",path,start-s.blast);
         if(s.anchor!=0)add(s,"AnchorChain","trigger-place",start-s.anchor);
         if(s.anchor!=0&&start>=s.anchor)add(s,"AnchorChainB",path,trigger-s.anchor);
         if(cover!=0)add(s,"SafeAnchorB",side+" "+path,cover-start);
@@ -385,7 +391,7 @@ final class FightReview implements Listener {
                     if(!r.qualifies())continue;
                 }
                 if(Set.of("CrystalInterrupt","CombatRecovery","AnchorRecovery","CrystalRecovery").contains(c.key))continue;
-                if(!r.qualifies())continue;
+                if(!r.qualifies()||series.aligned(tick))continue;
                 s.active.put(c.key,tick);
                 if(alert==null)alert=c.key+" • "+r.display();
                 }finally{
@@ -405,7 +411,14 @@ final class FightReview implements Listener {
         for(var it=watches.entrySet().iterator();it.hasNext();){
             var e=it.next();Watch w=e.getValue();
             Player subject=Bukkit.getPlayer(w.target);
-            if(subject!=null)w.network.sample(subject,healthy(subject)&&!app.diagnostics.grouped(w.target));
+            if(subject!=null){
+                String reason=app.quality.reason(subject);
+                if(reason.isEmpty()&&app.lab.busy)reason="server load";
+                if(reason.isEmpty()&&app.diagnostics.grouped(w.target))reason="grouped actions";
+                if(reason.isEmpty()&&!healthy(subject))reason="context / death / test";
+                if(!reason.isEmpty())w.network.reasons.merge(reason,1,Integer::sum);
+                w.network.sample(subject,reason.isEmpty());
+            }
             if(tick-w.start<w.duration)continue;
             it.remove();Player staff=Bukkit.getPlayer(e.getKey()),p=Bukkit.getPlayer(w.target);
             if(staff==null||!access(staff))continue;
@@ -487,6 +500,20 @@ final class FightReview implements Listener {
         if(mode.equals("session"))staff.sendMessage("Full observation counts "+w.network.observed+" • timing below covers the last ten minutes");
         if(mode.equals("networkdeep"))staff.sendMessage(app.quality.describe(p));
         if(mode.equals("lag"))staff.sendMessage("Current extra sample requirement • "+(required(p)-min));
+        if(AUDITS.contains(mode)){
+            staff.sendMessage("Hold reasons (ticks) • "+w.network.reasons);
+            if(!mode.equals("holds")){
+                int now=Bukkit.getCurrentTick();List<String> audit=new ArrayList<>();
+                if(s!=null)s.series.forEach((key,series)->{
+                    if(!enabled(key)||!(key.equals("CrystalAdaptive")||key.equals("AnchorAdaptive")||key.equals("SafeAnchorSequence")))return;
+                    String line=series.audit(now,now-w.start+1,mode);
+                    if(!line.isEmpty())audit.add(key+" • "+line);
+                });
+                if(audit.isEmpty())staff.sendMessage("No eligible combat samples. Inconclusive.");
+                audit.forEach(staff::sendMessage);
+            }
+            staff.sendMessage("Passive timing review only. No verdict.");return;
+        }
         var list=lines(p,w==null?12000:w.duration,mode);
         list.forEach(staff::sendMessage);
         if(list.isEmpty()&&!mode.equals("networkdeep")&&!mode.equals("lag")&&!mode.equals("baseline"))staff.sendMessage("No eligible observations for this report.");
@@ -499,7 +526,7 @@ final class FightReview implements Listener {
     }
     boolean command(CommandSender staff,String sub,String[] args){
         String mode=args.length==3?args[2].toLowerCase(Locale.ROOT):"";
-        boolean check=sub.equals("check")&&(MODES.contains(mode)||ShadowRules.DEEP.contains(mode)||(ShadowRules.MODES.contains(mode)&&!mode.equals("consistency"))||EXTRA.contains(mode)||mode.equals("stop"));
+        boolean check=sub.equals("check")&&(AUDITS.contains(mode)||MODES.contains(mode)||ShadowRules.DEEP.contains(mode)||(ShadowRules.MODES.contains(mode)&&!mode.equals("consistency"))||EXTRA.contains(mode)||mode.equals("stop"));
         if(!check&&!Set.of("investigate","verdict","case").contains(sub))return false;
         if(!access(staff)){if(mode.equals("stop"))return false;staff.sendMessage("Requires sentinel.check.");return true;}
         if(args.length!=(check?3:2)){staff.sendMessage("/sentinel "+sub+" <player>");return true;}
@@ -516,7 +543,7 @@ final class FightReview implements Listener {
                 watches.remove(id);staff.sendMessage("Observation stopped.");return true;
             }
             if(old!=null){staff.sendMessage("An observation is active. Stop it before starting another.");return true;}
-            int duration=mode.equals("session")?36000:mode.equals("forensic")?12000:ShadowRules.DEEP.contains(mode)?1200:mode.equals("extended")?6000:Set.of("deep","silent").contains(mode)?2400:300;
+            int duration=AUDITS.contains(mode)?1800:mode.equals("session")?36000:mode.equals("forensic")?12000:ShadowRules.DEEP.contains(mode)?1200:mode.equals("extended")?6000:Set.of("deep","silent").contains(mode)?2400:300;
             State s=states.computeIfAbsent(p.getUniqueId(),k->new State());
             watches.put(id,new Watch(p.getUniqueId(),mode,Bukkit.getCurrentTick(),duration,s.ok,s.failed,s.skipped,new Network()));
             staff.sendMessage("Passive "+mode+" observation for "+p.getName()+" • "+duration+" ticks. /sentinel check "+p.getName()+" stop");
