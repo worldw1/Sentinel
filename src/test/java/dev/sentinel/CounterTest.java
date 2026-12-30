@@ -52,6 +52,36 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        try{
+            var vpn=NetworkPolicy.bundled();
+            var v4=java.net.InetAddress.getByName("2.26.8.1");
+            var v6=java.net.InetAddress.getByName("2001:550:1d05::1");
+            var clean=java.net.InetAddress.getByName("192.0.2.11");
+            var local=java.net.InetAddress.getByName("10.0.0.3");
+            var empty=new NetworkPolicy.Ranges(java.util.List.of());
+            var ranges=new NetworkPolicy.Ranges(java.util.List.of("192.0.2.8/30","192.0.2.0/28","10.0.0.0/8"));
+            UUID user=UUID.randomUUID(),other=UUID.randomUUID();
+            var gate=new NetworkPolicy.Gate(true,vpn,ranges,new NetworkPolicy.Ranges(java.util.List.of("192.0.2.10")),java.util.Set.of(other),"test");
+            assert gate.block(user,v4)&&gate.block(user,v6)&&!gate.block(other,v6);
+            assert gate.block(user,clean)&&!gate.block(user,local);
+            assert !gate.block(user,java.net.InetAddress.getByName("192.0.2.10"));
+            assert !ranges.contains(java.net.InetAddress.getByName("192.0.2.16"));
+            assert !new NetworkPolicy.Gate(false,vpn,empty,empty,java.util.Set.of(),"").block(user,v4);
+            byte[] secret=new byte[32];String token=NetworkPolicy.token(secret,v4);
+            assert token.equals(NetworkPolicy.token(secret,v4))&&!token.equals(NetworkPolicy.token(secret,clean));
+            secret[0]=5;assert !token.equals(NetworkPolicy.token(secret,v4));
+            assert NetworkPolicy.shared(java.util.List.of(token+" 10"),java.util.List.of(token+" 20",token+" 30"))==1;
+            assert NetworkPolicy.shared(java.util.List.of(token+" 10"),java.util.List.of("other 20"))==0;
+            FlagLog log=new FlagLog();
+            for(int i=0;i<2010;i++)log.add(new FlagLog.Row(i,user,"Alex","AnchorMacroC","review"));
+            log.load(log.save());assert log.select(0,"").size()==2000;
+            assert log.select(2000,"alex").size()==10&&log.select(2000,"Other").isEmpty();
+            assert log.select(0,"").getFirst().time()==2009;
+            assert FlagLog.counts(log.select(2000,"Alex")).containsValue(10);
+            assert FlagLog.rule("CrystalReplaceB • example").equals("CrystalReplaceB");
+            assert log.prune(2009)&&log.save().size()==1;
+            System.out.println("VPN, exemptions, network tokens and flag retention passed");
+        }catch(java.io.IOException e){throw new AssertionError(e);}
         assert ShadowRules.NEW.size()==15;
         assert ShadowRules.KEYS.containsAll(ShadowRules.NEW);
         assert ReviewPolicy.noisy(5,5)&&!ReviewPolicy.noisy(4,5)&&!ReviewPolicy.noisy(6,4);
