@@ -21,6 +21,34 @@ final class StaffWatch implements Listener {
     private long nextRefresh;
     private boolean refreshing;
     private String source="bundled";
+    private long loadedAt;
+    private volatile boolean auditVpn;
+    private final java.util.concurrent.atomic.AtomicInteger auditMatches=new java.util.concurrent.atomic.AtomicInteger();
+    String freshness(){
+        return source+(loadedAt==0?" • packaged snapshot":" • downloaded "+Instant.ofEpochMilli(loadedAt)+
+            (System.currentTimeMillis()-loadedAt>172800000L?" • older than 48h":""))+(refreshing?" • refreshing":"");
+    }
+    private String reason(Player p){
+        var address=p.getAddress().getAddress();var g=gate;
+        if(!g.enabled())return "blocking disabled";
+        if(g.exempt().contains(p.getUniqueId()))return "UUID exception";
+        if(g.allow().contains(address))return "address exception";
+        if(!g.block(p.getUniqueId(),address))return "unlisted";
+        return auditVpn?"would deny • audit only":"deny on reconnect";
+    }
+    void vpnAudit(CommandSender staff){
+        if(!networkAccess(staff)){staff.sendMessage("Requires sentinel.alt");return;}
+        int checked=0,matched=0,unknown=0;
+        for(Player p:Bukkit.getOnlinePlayers()){
+            if(!visible(staff,p.getUniqueId()))continue;
+            if(!canLink(p)){unknown++;continue;}
+            checked++;
+            if(gate.block(p.getUniqueId(),p.getAddress().getAddress())){
+                matched++;staff.sendMessage(p.getName()+" • "+reason(p));
+            }
+        }
+        staff.sendMessage("Policy matches "+matched+"/"+checked+" • no public address "+unknown+" • "+freshness()+" • no players disconnected");
+    }
     private Path cache(){return app.getDataFolder().toPath().resolve("vpn-cache.txt");}
     private boolean auto(){return app.getConfig().getBoolean("vpn.auto-update",false);}
     void refresh(){
@@ -35,7 +63,7 @@ final class StaffWatch implements Listener {
                 if(ranges==null||!auto())return;
                 var g=gate;
                 gate=new NetworkPolicy.Gate(g.enabled(),ranges,g.extra(),g.allow(),g.exempt(),g.message());
-                source="updated";
+                source="updated";loadedAt=System.currentTimeMillis();
             });
         });
     }
@@ -50,7 +78,7 @@ final class StaffWatch implements Listener {
         if(!canLink(p)){s.sendMessage("No public client address. Verify forwarding.");return;}
         var ip=p.getAddress().getAddress();var g=gate;
         s.sendMessage(p.getName()+" • "+(g.extra().contains(ip)?"custom range":g.bundled().contains(ip)?"listed VPN":"unlisted network")+
-            " • current login policy "+(g.block(p.getUniqueId(),ip)?"deny":"allow")+" • "+source);
+            " • current login policy "+reason(p)+" • "+freshness());
     }
     void allLinks(CommandSender s,String[] a){
         if(!networkAccess(s)){s.sendMessage("Requires sentinel.alt");return;}
@@ -77,10 +105,20 @@ final class StaffWatch implements Listener {
     }
     private void warnLink(Player p,String token){
         if(!app.getConfig().getBoolean("alt.ban-alerts",false))return;
+        long since=System.currentTimeMillis()-retention;
+        var section=app.data.getConfigurationSection("altLinks");
+        if(section==null)return;
+        int limit=Math.clamp(app.getConfig().getInt("alt.shared-network-size",5),3,100);
+        int minimum=Math.clamp(app.getConfig().getInt("alt.min-shared-days",2),1,90);
+        int people=0;
+        for(String id:section.getKeys(false)){
+            if(section.getStringList(id+".links").stream().anyMatch(x->x.startsWith(token+" ")&&Long.parseLong(x.split(" ")[1])>since)&&++people>=limit)return;
+        }
+        var visits=section.getStringList(p.getUniqueId()+".links").stream().filter(x->x.startsWith(token+" ")).toList();
         for(var banned:Bukkit.getBannedPlayers()){
             if(banned.getUniqueId().equals(p.getUniqueId()))continue;
             var records=app.data.getStringList("altLinks."+banned.getUniqueId()+".links");
-            if(records.stream().noneMatch(x->x.startsWith(token+" ")&&Long.parseLong(x.split(" ")[1])>System.currentTimeMillis()-retention))continue;
+            if(LinkHistory.sharedDays(visits,records,since)<minimum)continue;
             for(Player staff:Bukkit.getOnlinePlayers())if(staff.canSee(p)&&networkAccess(staff)&&!app.muted.contains(staff.getUniqueId()))
                 staff.sendMessage("Sentinel • "+p.getName()+" shares a past network with a banned account. Review only. Shared access is common.");
             break;
@@ -96,12 +134,12 @@ final class StaffWatch implements Listener {
         if(bundled==null)bundled=NetworkPolicy.bundled();
         Set<UUID> exempt=new HashSet<>();
         for(String s:c.getStringList("vpn.exempt-uuids"))exempt.add(UUID.fromString(s));
-        NetworkPolicy.Ranges ranges=bundled;source="bundled";
+        NetworkPolicy.Ranges ranges=bundled;source="bundled";loadedAt=0;
         limit=Math.clamp(c.getInt("alt.max-connections",0),0,1000);
         nextRefresh=0;
         if(auto()&&Files.isRegularFile(cache()))try{
             ranges=VpnFeed.validate(Files.readAllLines(cache()));source="cached";
-            nextRefresh=Files.getLastModifiedTime(cache()).toMillis()+86400000L;
+            loadedAt=Files.getLastModifiedTime(cache()).toMillis();nextRefresh=loadedAt+86400000L;
         }catch(Exception ex){app.getLogger().warning("Ignoring invalid VPN cache.");}
         var policy=new NetworkPolicy.Gate(c.getBoolean("vpn.enabled",true),ranges,
             new NetworkPolicy.Ranges(c.getStringList("vpn.extra-ranges")),new NetworkPolicy.Ranges(c.getStringList("vpn.allow-ranges")),
@@ -115,7 +153,7 @@ final class StaffWatch implements Listener {
             if(key.length!=32)throw new IOException("Invalid network key");
             secret=key;flags.load(app.data.getStringList("flag-log"));
         }
-        gate=policy;alts=c.getBoolean("alt.enabled",true);
+        auditVpn=c.getBoolean("vpn.audit-only",false);gate=policy;alts=c.getBoolean("alt.enabled",true);
         retention=Math.clamp(c.getInt("alt.days",30),1,90)*86400000L;
         active=Math.clamp(c.getInt("flags.active-minutes",10),1,1440)*60000L;
         expire();
@@ -124,6 +162,7 @@ final class StaffWatch implements Listener {
     public void login(AsyncPlayerPreLoginEvent e){
         var g=gate;
         if(g!=null&&e.getLoginResult()==AsyncPlayerPreLoginEvent.Result.ALLOWED&&g.block(e.getUniqueId(),e.getAddress())){
+            if(auditVpn){auditMatches.incrementAndGet();return;}
             e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,net.kyori.adventure.text.Component.text(g.message()));
             blocked.incrementAndGet();
             refusals.offer(new FlagLog.Row(System.currentTimeMillis(),e.getUniqueId(),e.getName(),"VPN","login denied"));
@@ -135,12 +174,14 @@ final class StaffWatch implements Listener {
         if(!alts||p.getAddress()==null||!NetworkPolicy.publicAddress(p.getAddress().getAddress()))return;
         String root="altLinks."+p.getUniqueId()+".";
         String token=NetworkPolicy.token(secret,p.getAddress().getAddress());
-        warnLink(p,token);
+
         app.data.set(root+"name",p.getName());
         var rows=app.data.getStringList(root+"links");
+        String current=LinkHistory.record(token,System.currentTimeMillis(),retention,rows);
         rows.removeIf(x->x.startsWith(token+" "));
-        rows.addFirst(token+" "+System.currentTimeMillis());
+        rows.addFirst(current);
         app.data.set(root+"links",new ArrayList<>(rows.subList(0,Math.min(5,rows.size()))));app.dirty=true;
+        warnLink(p,token);
     }
     void expire(){
         long now=System.currentTimeMillis();
@@ -150,9 +191,16 @@ final class StaffWatch implements Listener {
         for(String id:section.getKeys(false)){
             String path=id+".links";var links=section.getStringList(path);
             boolean removed=links.removeIf(x->{
-                try{return Long.parseLong(x.substring(x.indexOf(' ')+1))<=now-retention;}
+                try{return Long.parseLong(x.split(" ")[1])<=now-retention;}
                 catch(RuntimeException ex){return true;}
             });
+            for(int i=0;i<links.size();i++){
+                String row=links.get(i);
+                if(row.split(" ").length<3)continue;
+                var days=LinkHistory.days(row,now-retention);
+                String value=row.split(" ")[0]+" "+row.split(" ")[1]+" "+String.join(" ",days.stream().map(Object::toString).toList());
+                if(!value.equals(row)){links.set(i,value);removed=true;}
+            }
             if(links.isEmpty()){section.set(id,null);app.dirty=true;}
             else if(removed){section.set(path,links);app.dirty=true;}
         }
@@ -195,7 +243,8 @@ final class StaffWatch implements Listener {
             if(count>0){
                 long seen=sec.getStringList(id+".links").stream().filter(x->NetworkPolicy.shared(networks,List.of(x))>0)
                     .mapToLong(x->Long.parseLong(x.split(" ")[1])).max().orElse(0);
-                matches.add(sec.getString(id+".name")+" ("+count+", last seen "+Instant.ofEpochMilli(seen).toString().substring(0,10)+")");
+                int common=LinkHistory.sharedDays(networks,sec.getStringList(id+".links"),System.currentTimeMillis()-retention);
+                matches.add(sec.getString(id+".name")+" ("+count+" network(s), "+common+" shared UTC days, last seen "+Instant.ofEpochMilli(seen).toString().substring(0,10)+")");
             }
         }
         s.sendMessage("Sentinel • "+args[1]+" • "+matches.size()+" possible links • shared network counts • last "+retention/86400000+" days");
@@ -204,7 +253,7 @@ final class StaffWatch implements Listener {
     }
     void vpn(CommandSender s){
         if(!app.allowed(s,"admin")&&!s.hasPermission("sentinel.alt")){s.sendMessage("Requires sentinel.alt");return;}
-        s.sendMessage("Sentinel • local VPN blocking "+gate.enabled()+" • login refusals since startup "+blocked.get()+" • alt lookup "+alts+" • list "+source+" • auto refresh "+auto()+" • connection limit "+limit);
+        s.sendMessage("Sentinel • VPN enabled "+gate.enabled()+" • audit only "+auditVpn+" • simulated denials "+auditMatches.get()+" • login refusals since startup "+blocked.get()+" • alt lookup "+alts+" • list "+freshness()+" • auto refresh "+auto()+" • connection limit "+limit);
     }
     private final Set<UUID> priority=new HashSet<>();
     private long held;
@@ -313,7 +362,7 @@ final class StaffWatch implements Listener {
             Player p=Bukkit.getPlayer(row.id());
             String name=p==null?row.name():p.getName();
             long seconds=(now-row.latest())/1000;
-            var line=net.kyori.adventure.text.Component.text((row.priority()?"Priority • ":"")+name+" • "+row.reviews()+" reviews / "+row.events()+" flags • "+row.rule()+" • "+
+            var line=net.kyori.adventure.text.Component.text((row.priority()?"Priority • ":"")+name+" • "+row.reviews()+" review bursts / "+row.events()+" flags • "+row.rule()+" • "+
                 (seconds<60?seconds+"s":seconds/60+"m")+" ago • "+(p==null?"offline":p.getPing()+"ms"));
             if(p!=null&&(admin||s.hasPermission("sentinel.check"))&&name.matches("[a-zA-Z0-9_.-]{1,32}"))
                 line=line.clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/sentinel investigate "+name));
