@@ -121,3 +121,17 @@ shadow-mode:
   checks:
     CrystalPredictC: shadow
     AnchorMacroC: shadow
+
+# Local list of known VPN ranges. Numeric IPs or CIDRs only.
+vpn:
+  enabled: true
+  message: "VPN network detected. Disconnect your VPN or contact staff."
+  allow-ranges: []
+  extra-ranges: []
+  exempt-uuids: []
+# Shared network observations are hints only. No automatic alt punishment.
+alt:
+  enabled: true
+  days: 30
+flags:
+  active-minutes: 10
