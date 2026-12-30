@@ -1,0 +1,42 @@
+package dev.sentinel;
+
+import java.util.*;
+import java.net.*;
+
+final class Review220Test {
+    static void run(){
+        var series=new FightSeries();
+        for(int i=0;i<90;i++)series.add(new FightSeries.Point(i,1,"phase",13100,22500));
+        for(int i=90;i<100;i++)series.add(new FightSeries.Point(i,2,i<96?"different":"phase",13100,22500));
+        var report=series.report(100,12000,20,90,2000);
+        assert report.matches()==94&&report.fights()==1&&!report.qualifies();
+        for(int i=100;i<110;i++)series.add(new FightSeries.Point(i,3,"phase",13100,22500));
+        assert series.report(110,12000,20,90,2000).qualifies();
+        assert series.audit(110,12000,"phasepairs").contains("22.50 / 13.10");
+        assert !series.aligned(110);
+        var grid=new FightSeries();
+        for(int i=0;i<16;i++)grid.add(new FightSeries.Point(i*3,1,"pair",i<8?12000:18000,50000));
+        assert grid.aligned(50);
+        assert grid.audit(50,90,"spacing").contains("14/14");
+        assert grid.audit(50,90,"drift").contains("+6.00ms");
+        assert grid.audit(50,15,"drift").contains("Need 12");
+        long day=LinkHistory.DAY;
+        var links=List.of("token1 "+12*day+" 10 11 12","token2 "+13*day);
+        var comparison=LinkHistory.compare(links,List.of("token1 "+12*day+" 11 12","token2 "+13*day),9*day,2);
+        assert comparison.networks()==2&&comparison.dates()==3&&comparison.repeatedNetworks()==1;
+        assert LinkHistory.compare(links,links,14*day,1).networks()==0;
+        var base=new NetworkPolicy.Ranges(List.of("192.0.2.0/24","2001:db8::/40"));
+        var merged=new NetworkPolicy.Ranges(List.of("192.0.2.0/24","192.0.2.0/25","2001:db8::/40"));
+        assert merged.similarSize(base)&&merged.intervals(false)==1;
+        assert !new NetworkPolicy.Ranges(List.of("192.0.0.0/16","2001:db8::/40")).similarSize(base);
+        assert !new NetworkPolicy.Ranges(List.of("192.0.2.0/24","2001:db8::/48")).similarSize(base);
+        UUID id=UUID.randomUUID();
+        var list=Suspects.rank(List.of(new FlagLog.Row(5,id,"Alex","CrystalPhasePair","review"),
+            new FlagLog.Row(10,id,"Alex","Grim","review"),new FlagLog.Row(6000,id,"Alex","AnchorPhasePair","progress"),
+            new FlagLog.Row(11000,id,"Alex","AutoTotemF","review")),Set.of(),Set.of(id),false,12000,13000,3);
+        assert list.size()==1&&list.getFirst().priority()&&list.getFirst().bursts()==2;
+        assert list.getFirst().families().equals(List.of("anchor","crystal"));
+        assert list.getFirst().explanation().contains("2 bursts");
+        System.out.println("Independent fights, phase pairs, queue reasons, network comparisons and update bounds passed");
+    }
+}
