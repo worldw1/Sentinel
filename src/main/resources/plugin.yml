@@ -7,6 +7,12 @@ authors: [worldw1]
 website: https://github.com/worldw1/Sentinel
 description: Staff review of respawn anchor and end crystal timing
 commands:
+  alts:
+    description: List shared networks without exposing IPs
+    usage: /alts [page]
+  sus:
+    description: Show recent players for staff review
+    usage: /sus [all|gui|watch|unwatch|history] [page or name]
   flags:
     description: Browse retained Sentinel alerts in staff chat
     usage: /flags [newest|active|all|types] [player] [page]
@@ -14,6 +20,9 @@ commands:
     description: Staff review and setup
     usage: /sentinel setup
 permissions:
+  sentinel.sus:
+    description: Read recent player review summaries
+    default: op
   sentinel.flags:
     description: Read the staff alert log
     default: op
