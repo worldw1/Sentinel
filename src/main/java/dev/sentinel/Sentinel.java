@@ -26,7 +26,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Map<UUID, Hit> hits = new HashMap<>();
     private final Map<Kind,Integer> targets = new EnumMap<>(Kind.class);
     final YamlConfiguration data = new YamlConfiguration();
-    private final Discord discord = new Discord(getLogger());
+    final Discord discord = new Discord(getLogger());
     final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
     final Combat combat=new Combat();
@@ -53,6 +53,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Analysis analysis=new Analysis(this);
     final Panel panel = new Panel(this);
     private final Map<UUID,Float> directions=new HashMap<>();
+    final CaseLab lab=new CaseLab(this);
     final ShadowDesk shadow=new ShadowDesk(this);
     final Set<UUID> muted = new HashSet<>();
     private File file;
@@ -95,7 +96,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             monitor.tick(tick);
             recorder.expire(tick);
             precision.tick(tick);
-            fights.tick(tick);
+            lab.begin(tick);fights.tick(tick);lab.end();
             if(tick%20==0){panel.refresh();desk.expire();}
             anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
@@ -323,6 +324,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
             sub="export";
         }
+        if(lab.command(s,sub,args,admin))return true;
         if(shadow.command(s,sub,args,admin))return true;
         if(desk.command(s,sub,args,admin))return true;
         if(fights.command(s,sub,args))return true;

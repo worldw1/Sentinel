@@ -20,7 +20,7 @@ final class FightReview implements Listener {
     private final Map<UUID,Watch> watches=new HashMap<>();
     private static final class Network {
         final Deque<String> sequence=new ArrayDeque<>();
-        int count,paused,peak;long total;
+        int count,paused,peak;final Map<String,Integer> observed=new TreeMap<>();long total;
         void sample(Player p,boolean clean){count++;total+=p.getPing();peak=Math.max(peak,p.getPing());if(!clean)paused++;}
     }
     private record Watch(UUID target,String mode,int start,int duration,int good,int bad,int skipped,Network network){}
@@ -42,6 +42,7 @@ final class FightReview implements Listener {
         int covered,anchors;
         int previousSlot=-1,anchorSlot=-1;
         long anchor,received,inventory,enemyPearl,combo;
+        String earlier="";long oldest;
         String prior="",incoming="";
         Location base;
         final Deque<Long> blasts=new ArrayDeque<>();
@@ -49,13 +50,13 @@ final class FightReview implements Listener {
     private int min,percent,width;
     FightReview(Sentinel app){this.app=app;}
     void configure(){
-        states.clear();watches.clear();
+        states.keySet().forEach(app.lab::clear);states.clear();watches.clear();
         var c=app.getConfig();
         min=Math.clamp(c.getInt("fight-review.minimum",20),12,140);
         percent=Math.clamp(c.getInt("fight-review.percent",90),75,100);
         width=Math.clamp(c.getInt("fight-review.width-micros",2000),100,5000);
     }
-    private boolean enabled(String k){return app.enabled(k)&&!((k.equals("InventoryRhythm")||k.equals("CrystalInventorySync"))&&app.totems.external());}
+    private boolean enabled(String k){return (!ShadowRules.KEYS.contains(k)||!app.lab.mode(k).equals("disabled"))&&app.enabled(k)&&!((k.equals("InventoryRhythm")||k.equals("CrystalInventorySync"))&&app.totems.external());}
     private boolean healthy(Player p){return !Set.of("spawn","excluded").contains(app.desk.context(p))&&!p.isDead()&&app.analysis.healthy(p)&&!app.manualWeakness.running(p);}
     private State recent(Player p){
         State s=states.get(p.getUniqueId());
@@ -66,7 +67,7 @@ final class FightReview implements Listener {
         int t=Bukkit.getCurrentTick();
         if(s.fight==0||t-s.lastCombat>200){
             s.anchorSlot=-1;s.anchor=s.received=s.inventory=s.enemyPearl=s.combo=0;
-            s.prior="";s.base=null;s.blasts.clear();s.places.clear();s.obsidian=null;
+            s.earlier="";s.oldest=0;s.prior="";s.base=null;s.blasts.clear();s.places.clear();s.obsidian=null;
             s.dealt=s.weapon=s.xp=s.potion=s.shield=s.lastTrap=s.disruption=s.crystalDenied=0;
             s.fight++;s.victim=null;s.previous="";s.slots="";s.returnSlot=-1;
             s.failedCrystal=s.failedAnchor=s.blast=s.damage=s.change=s.click=s.firstSlot=s.transition=s.hit=s.swap=s.move=0;
@@ -74,14 +75,17 @@ final class FightReview implements Listener {
         s.lastCombat=t;s.opponent=other.getUniqueId();return s;
     }
     private void add(State s,String k,String action,long delta){
-        if(s==null||!enabled(k)||delta<0||delta>2_000_000_000L||s.pending.size()>=48)return;
+        if(s==null||app.lab.busy||!enabled(k)||delta<0||delta>2_000_000_000L||s.pending.size()>=48)return;
         s.pending.add(new Candidate(k,new FightSeries.Point(Bukkit.getCurrentTick(),s.fight,action,delta/1000)));
     }
+    private String band(Player p){return p.getHealth()<10?"low HP":"normal HP";}
     private void transition(State s,String kind,long at){
         if(s.disruption!=0){add(s,"CombatRecovery","denied to "+kind,at-s.disruption);s.disruption=0;}
         if(!s.previous.isEmpty()&&!kind.equals(s.previous)&&!kind.equals("apple")&&!kind.equals("pearl"))add(s,"CombatTransitions",s.previous+" to "+kind,at-s.transition);
         if(!s.prior.isEmpty()&&!kind.equals(s.previous))
             add(s,"CombatSequenceB",s.prior+">"+s.previous+">"+kind,at-s.combo);
+        if(!s.earlier.isEmpty()&&!kind.equals(s.previous))add(s,"CombatSequenceC",s.earlier+">"+s.prior+">"+s.previous+">"+kind,at-s.oldest);
+        s.earlier=s.prior;s.oldest=s.combo;
         s.combo=s.transition;s.prior=s.previous;
         s.previous=kind;s.transition=at;
         if(s.damage!=0){if(!kind.equals("apple")&&!kind.equals("pearl"))add(s,"ReactionPrecision",kind,at-s.damage);s.damage=0;}
@@ -110,6 +114,8 @@ final class FightReview implements Listener {
         if(s.places.size()>=32)s.places.remove(s.places.keySet().iterator().next());
         s.places.put(id,new Cycle(at,s.blast,s.obsidian!=null&&position.getBlock().getRelative(0,-1,0).getLocation().equals(s.obsidian)?s.obsTime:0,position.getBlock().getLocation()));
         if(s.base!=null&&s.base.equals(position.getBlock().getLocation()))add(s,"CrystalReplace","same base",at-s.blast);
+        if(s.base!=null&&s.base.equals(position.getBlock().getLocation()))add(s,"CrystalReplaceB",band(p),at-s.blast);
+        if(s.change!=0)add(s,"CrystalTargetSync","target to placement",at-s.change);
         s.base=null;
         if(s.received!=0)add(s,"CrystalDamageResponse","hit to place",at-s.received);
         if(s.inventory!=0)add(s,"CrystalInventorySync","click to place",at-s.inventory);
@@ -152,6 +158,7 @@ final class FightReview implements Listener {
         if(e.getMaterial()!=Material.SHIELD||!e.getAction().isRightClick()||e.useItemInHand()==Event.Result.DENY)return;
         Player p=e.getPlayer();State s=recent(p);
         if(s==null||!healthy(p)||s.shield==0||p.isBlocking())return;
+        add(s,"AutoShieldC",s.incoming+" "+band(p),System.nanoTime()-s.shield);
         add(s,"AutoShieldB",s.incoming,System.nanoTime()-s.shield);
         add(s,"AutoShield","damage to shield input",System.nanoTime()-s.shield);s.shield=0;
     }
@@ -168,6 +175,10 @@ final class FightReview implements Listener {
         s.base=null;
         if(cycle!=null){
             s.base=cycle.base;
+            add(s,"CrystalPredictC","after "+s.previous,elapsed);
+            if(cycle.previous!=0&&cycle.previous==s.blast&&cycle.at>=cycle.previous)
+                add(s,"CrystalChainC","replace "+Math.round((cycle.at-cycle.previous)/5e6)*5+"ms",now-cycle.previous);
+            if(cycle.obsidian!=0)add(s,"AutoObsidianC","attack "+Math.round(elapsed/5e6)*5+"ms",cycle.at-cycle.obsidian);
             add(s,"CrystalPredictionB","attack slot "+p.getInventory().getHeldItemSlot(),elapsed);
             if(cycle.obsidian!=0)add(s,"AutoObsidianB","base-place-blast",now-cycle.obsidian);
             s.blasts.addLast(now);
@@ -189,6 +200,9 @@ final class FightReview implements Listener {
         State s=recent(p);if(s==null||!healthy(p))return;
         String path=cover==0?"charge-trigger":cover<charge?"cover-charge-trigger":"charge-cover-trigger";
         if(s.anchor!=0)add(s,"AnchorChain","trigger-place",start-s.anchor);
+        if(s.anchor!=0&&start>=s.anchor)add(s,"AnchorChainB",path,trigger-s.anchor);
+        if(cover!=0)add(s,"SafeAnchorB",side+" "+path,cover-start);
+        add(s,"AnchorMacroC",path+" slot "+p.getInventory().getHeldItemSlot()+" charge "+Math.round((charge-start)/5e6)*5+"ms",trigger-charge);
         s.anchor=trigger;s.anchorSlot=-1;
         if(s.swap>=start&&s.swap<=trigger){
             s.anchorSlot=s.previousSlot;
@@ -228,6 +242,7 @@ final class FightReview implements Listener {
         if(denied)app.desk.record(p,(crystal?"crystal":"anchor")+" placement denied");
         if(denied){s.failed++;s.disruption=now;if(crystal)s.crystalDenied=now;}else{
             s.ok++;
+            if(previous!=0)add(s,crystal?"CrystalRecoveryB":"AnchorRecoveryB","after "+s.previous,now-previous);
             if(previous!=0)add(s,crystal?"CrystalRecovery":"AnchorRecovery","cancel to accepted",now-previous);
         }
         if(crystal)s.failedCrystal=denied?now:0;else s.failedAnchor=denied?now:0;
@@ -241,6 +256,7 @@ final class FightReview implements Listener {
         Player v=Bukkit.getPlayer(s.opponent);
         if(v==null||v.getWorld()!=b.getWorld()||v.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))>4)return;
         State other=recent(v);if(other==null||other.move==0||s.webMove==other.move)return;
+        add(s,"AutoWebC",p.getLocation().distanceSquared(v.getLocation())<4?"close":"distant",System.nanoTime()-other.move);
         add(s,"AutoWebB",v.isSprinting()?"sprinting":"walking",System.nanoTime()-other.move);
         s.webMove=other.move;add(s,"AutoWebPrecision","opponent move to web",System.nanoTime()-other.move);
     }
@@ -259,7 +275,7 @@ final class FightReview implements Listener {
         s.returnSlot=-1;s.previousSlot=e.getPreviousSlot();s.swap=now;
         if(s.slots.isEmpty()||now-s.firstSlot>1_000_000_000L){s.slots=""+e.getPreviousSlot();s.firstSlot=now;}
         s.slots+=e.getNewSlot();
-        if(s.slots.length()==4){add(s,"HotbarMacro","slots "+s.slots,now-s.firstSlot);s.slots="";}
+        if(s.slots.length()==4){add(s,"HotbarPatternB",s.previous+" "+s.slots,now-s.firstSlot);add(s,"HotbarMacro","slots "+s.slots,now-s.firstSlot);s.slots="";}
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void click(InventoryClickEvent e){
@@ -294,6 +310,7 @@ final class FightReview implements Listener {
         if(e.getItem().getType()!=Material.GOLDEN_APPLE&&e.getItem().getType()!=Material.ENCHANTED_GOLDEN_APPLE)return;
         Player p=e.getPlayer();State s=recent(p);if(s==null||!healthy(p))return;
         long now=System.nanoTime();
+        if(s.hit!=0)add(s,"AutoGapC",band(p)+" "+e.getItem().getType(),now-s.hit);
         if(s.hit!=0)add(s,"AutoGapPrecision","finish at "+Math.round(p.getHealth())+" HP",now-s.hit);
         s.hit=0;
         transition(s,"apple",now);
@@ -326,13 +343,15 @@ final class FightReview implements Listener {
             if(external){s.inventory=s.click=0;s.series.remove("CrystalInventorySync");s.series.remove("InventoryRhythm");s.active.remove("InventoryRhythm");}
             if(s.pending.isEmpty())continue;
             Player p=Bukkit.getPlayer(entry.getKey());if(p==null)continue;
-            if(!healthy(p)||app.diagnostics.grouped(entry.getKey())){s.skipped+=s.pending.size();s.pending.clear();continue;}
+            if(app.lab.busy||!healthy(p)||app.diagnostics.grouped(entry.getKey())){app.lab.skipped+=s.pending.size();s.skipped+=s.pending.size();s.pending.clear();continue;}
             int minimum=required(p);String alert=null;
             for(var it=s.pending.iterator();it.hasNext();){
                 var c=it.next();if(tick-c.row.tick()<2)break;
                 it.remove();if(!enabled(c.key))continue;
                 var series=s.series.computeIfAbsent(c.key,k->new FightSeries());
                 if(!series.add(c.row))continue;
+                for(Watch w:watches.values())if(w.target.equals(entry.getKey())&&w.mode.equals("session")&&c.row.tick()-w.start>=0)
+                    w.network.observed.merge(c.key,1,Integer::sum);
                 for(Watch w:watches.values())if(w.target.equals(entry.getKey())&&w.mode.equals("sequence")&&c.row.tick()-w.start>=0){
                     var q=w.network.sequence;
                     if(q.size()==24)q.removeFirst();
@@ -341,7 +360,7 @@ final class FightReview implements Listener {
                 if(ShadowRules.KEYS.contains(c.key)){
                     var sample=series.report(tick,12000,minimum,percent,width);
                     if(c.key.equals("SafeAnchorAdaptive")&&!series.adaptive(tick,minimum))continue;
-                    app.shadow.sample(p,c.key,sample,tick);
+                    app.shadow.sample(p,c.key,sample,tick,c.row.fight(),s.skipped,series.aligned(tick));
                     continue;
                 }
                 app.desk.observe(entry.getKey(),c.key,c.row.us());
@@ -377,6 +396,12 @@ final class FightReview implements Listener {
     private boolean access(CommandSender s){return app.allowed(s,"admin")||s.hasPermission("sentinel.check");}
     private static boolean relevant(String mode,String key){
         return switch(mode){
+            case "crystaldeep" -> key.startsWith("Crystal")||key.contains("Obsidian");
+            case "anchordeep" -> key.contains("Anchor");
+            case "hotbarpattern" -> key.startsWith("Hotbar")||key.contains("Swap");
+            case "recoverydeep" -> key.contains("Recovery")||key.contains("Interrupt");
+            case "reactiondeep" -> key.contains("Response")||key.contains("Reaction")||key.startsWith("Auto");
+            case "networkdeep" -> false;
             case "prediction" -> key.equals("CrystalPredictionB")||key.equals("CrystalBurstC");
             case "replacement" -> key.equals("CrystalReplace")||key.equals("AutoObsidianB");
             case "macro" -> key.contains("Anchor")||key.equals("CombatSequenceB");
@@ -435,10 +460,16 @@ final class FightReview implements Listener {
             Network n=w.network;
             staff.sendMessage("Sample ping • mean "+n.total/n.count+"ms • peak "+n.peak+"ms • quality holds "+n.paused+"/"+n.count+" ticks");
         }
+        if(Set.of("compare","forensic","session").contains(mode)){
+            staff.sendMessage("Previous session • "+app.data.getString(p.getUniqueId()+".baseline","none"));
+            app.lab.history(staff,p);
+        }
+        if(mode.equals("session"))staff.sendMessage("Full observation counts "+w.network.observed+" • timing below covers the last ten minutes");
+        if(mode.equals("networkdeep"))staff.sendMessage(app.quality.describe(p));
         if(mode.equals("lag"))staff.sendMessage("Current extra sample requirement • "+(required(p)-min));
         var list=lines(p,w==null?12000:w.duration,mode);
         list.forEach(staff::sendMessage);
-        if(list.isEmpty()&&!mode.equals("lag")&&!mode.equals("baseline"))staff.sendMessage("No eligible observations for this report.");
+        if(list.isEmpty()&&!mode.equals("networkdeep")&&!mode.equals("lag")&&!mode.equals("baseline"))staff.sendMessage("No eligible observations for this report.");
         if(Set.of("case","deep","silent","baseline","extended").contains(mode))app.precision.lines(p,"patterns").forEach(staff::sendMessage);
         if(mode.equals("sequence"))w.network.sequence.forEach(staff::sendMessage);
         if(mode.equals("sequence")||mode.equals("extended"))staff.sendMessage("Recent event order • /sentinel timeline "+p.getName());
@@ -448,7 +479,7 @@ final class FightReview implements Listener {
     }
     boolean command(CommandSender staff,String sub,String[] args){
         String mode=args.length==3?args[2].toLowerCase(Locale.ROOT):"";
-        boolean check=sub.equals("check")&&(MODES.contains(mode)||(ShadowRules.MODES.contains(mode)&&!mode.equals("consistency"))||EXTRA.contains(mode)||mode.equals("stop"));
+        boolean check=sub.equals("check")&&(MODES.contains(mode)||ShadowRules.DEEP.contains(mode)||(ShadowRules.MODES.contains(mode)&&!mode.equals("consistency"))||EXTRA.contains(mode)||mode.equals("stop"));
         if(!check&&!Set.of("investigate","verdict","case").contains(sub))return false;
         if(!access(staff)){if(mode.equals("stop"))return false;staff.sendMessage("Requires sentinel.check.");return true;}
         if(args.length!=(check?3:2)){staff.sendMessage("/sentinel "+sub+" <player>");return true;}
@@ -465,7 +496,7 @@ final class FightReview implements Listener {
                 watches.remove(id);staff.sendMessage("Observation stopped.");return true;
             }
             if(old!=null){staff.sendMessage("An observation is active. Stop it before starting another.");return true;}
-            int duration=mode.equals("forensic")?12000:mode.equals("extended")?6000:Set.of("deep","silent").contains(mode)?2400:300;
+            int duration=mode.equals("session")?36000:mode.equals("forensic")?12000:ShadowRules.DEEP.contains(mode)?1200:mode.equals("extended")?6000:Set.of("deep","silent").contains(mode)?2400:300;
             State s=states.computeIfAbsent(p.getUniqueId(),k->new State());
             watches.put(id,new Watch(p.getUniqueId(),mode,Bukkit.getCurrentTick(),duration,s.ok,s.failed,s.skipped,new Network()));
             staff.sendMessage("Passive "+mode+" observation for "+p.getName()+" • "+duration+" ticks. /sentinel check "+p.getName()+" stop");
@@ -473,7 +504,7 @@ final class FightReview implements Listener {
         return true;
     }
     private void clear(Player p){
-        UUID id=p.getUniqueId();states.remove(id);app.shadow.clear(id);
+        UUID id=p.getUniqueId();states.remove(id);app.shadow.clear(id);app.lab.clear(id);
         watches.entrySet().removeIf(e->{
             if(!id.equals(e.getValue().target))return false;
             Player viewer=Bukkit.getPlayer(e.getKey());if(viewer!=null)viewer.sendMessage("Observation interrupted by player reset.");
