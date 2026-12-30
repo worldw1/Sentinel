@@ -29,6 +29,7 @@ final class ShadowDesk {
         app.data.set(id+".lab.latest",null);
         app.data.set(id+".lab.key",key);app.data.set(id+".lab.label",null);
         if(app.lab.mode(key).equals("review")&&ReviewPolicy.eligible(r.count(),minimum(),aligned,key)){
+            app.staffWatch.flag(p,key,"review");
             app.desk.freeze(p,msg);
             for(Player staff:Bukkit.getOnlinePlayers())
                 if(staff.canSee(p)&&!app.muted.contains(staff.getUniqueId())&&app.allowed(staff,"review"))

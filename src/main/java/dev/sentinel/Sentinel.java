@@ -54,6 +54,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Panel panel = new Panel(this);
     private final Map<UUID,Float> directions=new HashMap<>();
     final CaseLab lab=new CaseLab(this);
+    final StaffWatch staffWatch=new StaffWatch(this);
     final ShadowDesk shadow=new ShadowDesk(this);
     final Set<UUID> muted = new HashSet<>();
     private File file;
@@ -75,7 +76,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.start();
         diagnostics.start();
-        for(Listener listener:List.of(fights,precision,recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(staffWatch,fights,precision,recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -86,6 +87,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(combat,this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
+            if(tick%1200==0)staffWatch.expire();
             quality.tick(tick);
             bursts.tick(tick);
             timing.tick(tick);
@@ -127,6 +129,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         precision.configure();
         desk.configure();
         fights.configure();
+        staffWatch.configure();
         bursts.clear();
         manualWeakness.reset();
         weakness.reset();
@@ -138,7 +141,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     }
 
     void save() {
-        sessions.flush();
+        staffWatch.flush();sessions.flush();
         if (!dirty) return;
         try {
             Path temp = file.toPath().resolveSibling("counts.tmp");
@@ -268,6 +271,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     }
     void report(Player player,String message) { notice(player,message,false); }
     void notice(Player p,String detail,boolean review) {
+        if(!detail.startsWith("Manual"))staffWatch.flag(p,detail,review?"review":"progress");
         String id=p.getUniqueId().toString();
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
@@ -320,6 +324,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(cmd.getName().equalsIgnoreCase("flags")){staffWatch.show(s,args);return true;}
+        if(sub.equals("flags")){staffWatch.show(s,Arrays.copyOfRange(args,1,args.length));return true;}
+        if(sub.equals("alt")||sub.equals("alts")){staffWatch.linked(s,args);return true;}
+        if(sub.equals("vpn")){staffWatch.vpn(s);return true;}
         if(sub.equals("evidence")&&args.length==3&&args[2].equalsIgnoreCase("export")){
             if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
             sub="export";
