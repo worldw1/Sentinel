@@ -326,6 +326,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
         if(cmd.getName().equalsIgnoreCase("alts")){staffWatch.allLinks(s,args);return true;}
+        if(sub.equals("vpnfeed")){staffWatch.feed(s);return true;}
         if(sub.equals("vpnaudit")){staffWatch.vpnAudit(s);return true;}
         if(sub.equals("vpncheck")){staffWatch.vpncheck(s,args);return true;}
         if(sub.equals("accuracy")){staffWatch.feedback(s);return true;}
