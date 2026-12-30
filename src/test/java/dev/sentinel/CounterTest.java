@@ -52,6 +52,21 @@ public class CounterTest {
     }
     public static void main(String[] args) {
         diagnostics();
+        AnchorPrecision precision=new AnchorPrecision();
+        for(int i=0;i<20;i++){
+            assert precision.add(i,i*1000000000L, i<3?74000000:49900000+i%2*500000L,i>=3);
+            assert !precision.add(i,i*1000000000L,1,true);
+        }
+        var band=precision.band(20000000000L,false,500000);
+        assert band.matches()==17&&band.total()==20&&band.streak()==17&&band.rate()==20;
+        assert band.strong(49900000,20,85)&&!band.strong(74000000,20,85);
+        assert !band.strong(49900000,20,86);
+        assert precision.band(20000000000L,true,500000).total()==17;
+        assert precision.band(20000000000L,false,499999).matches()==9;
+        assert precision.band(80000000000L,false,500000).rate()==0;
+        assert precision.band(320000000000L,false,500000).total()==0;
+        for(int i=0;i<250;i++)precision.add(i,i,12345,true);
+        assert precision.rows.size()==200;
         var distribution=BehaviourAnalysis.stats(new double[]{1,2,3,4,90});
         assert distribution.median()==3&&distribution.mad()==1&&distribution.outliers()==1;
         assert distribution.mean()==20&&distribution.p10()==1.4;
