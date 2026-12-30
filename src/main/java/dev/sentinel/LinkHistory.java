@@ -24,12 +24,22 @@ final class LinkHistory {
         visits.forEach(d->result.add(d.toString()));
         return result.toString();
     }
-    static int sharedDays(List<String> first,List<String> second,long since){
-        Set<Long> overlap=new HashSet<>();
+    record Comparison(int networks,int dates,int repeatedNetworks){}
+    static Comparison compare(List<String> first,List<String> second,long since,int minimum){
+        int networks=0,repeated=0;
+        Set<Long> dates=new HashSet<>();
         for(String a:first)for(String b:second){
             if(!a.split(" ")[0].equals(b.split(" ")[0]))continue;
-            Set<Long> days=new HashSet<>(days(a,since));days.retainAll(days(b,since));overlap.addAll(days);
+            Set<Long> common=new HashSet<>(days(a,since));
+            var peer=days(b,since);
+            if(common.isEmpty()||peer.isEmpty())continue;
+            networks++;
+            common.retainAll(peer);dates.addAll(common);
+            if(common.size()>=minimum)repeated++;
         }
-        return overlap.size();
+        return new Comparison(networks,dates.size(),repeated);
+    }
+    static int sharedDays(List<String> first,List<String> second,long since){
+        return compare(first,second,since,1).dates();
     }
 }
