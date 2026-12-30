@@ -44,6 +44,14 @@ final class FightSeries {
         return new Report(sample.size(),best,independent,run,mode,sum/sample.size(),(hi-lo)/1000.0,
             run>0&&independent>=2&&sample.size()>=minimum&&best*100>=percent*sample.size());
     }
+    boolean adaptive(int tick,int minimum){
+        var valid=rows.stream().filter(x->tick-x.tick<12000).toList();
+        if(valid.size()<minimum)return false;
+        int current=valid.getLast().fight;
+        var before=valid.stream().filter(x->x.fight!=current).mapToDouble(x->x.us/1000.0).toArray();
+        var after=valid.stream().filter(x->x.fight==current).mapToDouble(x->x.us/1000.0).toArray();
+        return CombatLog.comparable(before,after);
+    }
     static int groups(List<Map.Entry<String,Integer>> signals){
         Set<String> seen=new HashSet<>();List<Integer> ticks=new ArrayList<>();
         for(var e:signals.stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed()).toList()){

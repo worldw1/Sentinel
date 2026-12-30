@@ -256,6 +256,13 @@ final class CombatPrecision implements Listener {
                 " • prior reviews "+app.data.getInt(id+".requests")+" • server observations only",true);
         }
     }
+    String graph(Player p,String key){
+        if(!active(key))return "Paused";
+        State s=players.get(p.getUniqueId());
+        if(s==null||!s.series.containsKey(key))return "Waiting for samples";
+        var r=read(key,s.series.get(key),System.nanoTime());
+        return CombatLog.bar(r.matches(),r.count());
+    }
     List<String> lines(Player p,String filter){
         State s=players.getOrDefault(p.getUniqueId(),new State());
         int n=families(s,Bukkit.getCurrentTick());

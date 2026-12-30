@@ -32,6 +32,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
     final Diagnostics diagnostics=new Diagnostics(this);
+    final ReviewDesk desk=new ReviewDesk(this);
     final FightReview fights=new FightReview(this);
     final CombatPrecision precision=new CombatPrecision(this);
     final AnchorRecorder recorder=new AnchorRecorder(this);
@@ -94,6 +95,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             recorder.expire(tick);
             precision.tick(tick);
             fights.tick(tick);
+            if(tick%20==0){panel.refresh();desk.expire();}
             anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
@@ -121,6 +123,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         investigation.configure();
         recorder.configure();
         precision.configure();
+        desk.configure();
         fights.configure();
         bursts.clear();
         manualWeakness.reset();
@@ -142,7 +145,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             dirty = false;
         } catch (IOException e) { getLogger().severe("Could not save counts.yml. Check disk access."); }
     }
-    public void onDisable() { precision.shutdown(); diagnostics.stop(); investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
+    public void onDisable() { desk.flush(); precision.shutdown(); diagnostics.stop(); investigation.flush();services.close(); manualWeakness.reset(); if(file!=null)for(Player p:Bukkit.getOnlinePlayers())cases.baseline(p); tools.close();save(); discord.close(); }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
@@ -190,6 +193,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     public void crystal(EntityPlaceEvent e) {
         if (e.getEntity() instanceof EnderCrystal && e.getPlayer()!=null) {
             long placed=System.nanoTime();
+            fights.placement(e.getPlayer(),e.getEntity().getUniqueId(),e.getEntity().getLocation(),placed);
             precision.place(e.getPlayer(),e.getEntity().getUniqueId(),placed);
             bursts.place(e.getPlayer(),"crystal");
             timing.placement(e.getPlayer());
@@ -216,7 +220,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Crystal tracked=crystals.remove(id);
         if (tracked!=null && h!=null && h.tick()==Bukkit.getCurrentTick()){
             Player player=Bukkit.getPlayer(h.owner());
-            if(player!=null)fights.crystal(player);
+            if(player!=null)fights.crystal(player,id,h.nanos());
             if(player!=null)precision.confirmed(player,id,h.nanos());
             if(player!=null)investigation.broken(player,h.nanos());
             if(player!=null)sessions.crystal(player,h.nanos());
@@ -279,6 +283,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if(lower.contains("crystal")||lower.contains("anchor"))buckets.add("crystal");
         if(lower.contains("totem")||lower.contains("refill in"))buckets.add("totem");
         if(review){
+            desk.freeze(p,detail);
             services.review();
             timing.reviewed(p.getUniqueId());
             cases.review(p,detail);
@@ -317,6 +322,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(!admin&&!s.hasPermission("sentinel.moderate")){s.sendMessage("Moderator access required.");return true;}
             sub="export";
         }
+        if(desk.command(s,sub,args,admin))return true;
         if(fights.command(s,sub,args))return true;
         if(precision.command(s,sub,args,admin))return true;
         if(investigation.command(s,sub,args,admin))return true;

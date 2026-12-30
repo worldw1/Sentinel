@@ -88,7 +88,7 @@ final class AnchorRecorder implements Listener {
         app.investigation.event(p,"anchor",detail);
         if(!scored)return;
         String side=cover?(a.cover.getBlockX()-at.getBlockX())+","+(a.cover.getBlockY()-at.getBlockY())+","+(a.cover.getBlockZ()-at.getBlockZ()):"";
-        app.fights.anchor(p,a.start,a.charge,a.click,cover?a.coverTime:0,side);
+        app.fights.anchor(p,a.start,a.charge,a.click,cover?a.coverTime:0,side,at);
         var all=h.band(a.click,false,width);
         var safe=h.band(a.click,true,width);
         boolean special=cover&&app.enabled("SafeAnchorPrecision")&&safe.strong(elapsed,minimum,percent);
@@ -97,6 +97,12 @@ final class AnchorRecorder implements Listener {
         alerts.put(p.getUniqueId(),tick);
         app.notice(p,(special?"SafeAnchorPrecision":"AnchorPrecision")+" • "+(special?safe:all).display()+
             " • covered "+safe.total()+"/"+all.total()+" • latest "+detail+" • server timing, check batching",true);
+    }
+    String graph(Player p){
+        var h=histories.get(p.getUniqueId());
+        if(h==null)return "Waiting for samples";
+        var b=h.band(System.nanoTime(),false,width);
+        return CombatLog.bar(b.matches(),b.total());
     }
     void show(Player p,CommandSender s){
         String path=base(p);

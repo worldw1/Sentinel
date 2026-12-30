@@ -127,6 +127,7 @@ final class Diagnostics implements Listener {
         }
         return copy;
     }
+    boolean online(){return detach!=null;}
     boolean grouped(UUID id){
         Trace t=traces.get(id);if(t==null)return false;
         synchronized(t){

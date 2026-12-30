@@ -94,6 +94,10 @@ final class Tools implements Listener {
         if(sub.equals("export")||sub.equals("evidence")){
             var lines=new ArrayList<String>();
             lines.add(args[1]+" • "+id);lines.add(app.analysis.summary(uuid));lines.addAll(app.data.getStringList(id+".history"));
+            if(sub.equals("export")){
+                lines.add("Saved review timeline");lines.addAll(app.data.getStringList(id+".lastTimeline"));
+                if(p!=null){lines.add("Last 30 seconds");lines.addAll(app.desk.timeline(p));}
+            }
             if(sub.equals("export")&&p!=null)lines.addAll(app.fights.lines(p,12000,"case"));
             if(sub.equals("export")&&p!=null)lines.addAll(app.precision.lines(p,"patterns"));
             if(sub.equals("evidence"))lines.stream().limit(10).forEach(s::sendMessage);

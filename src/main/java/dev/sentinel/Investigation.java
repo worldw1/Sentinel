@@ -59,6 +59,7 @@ final class Investigation implements Listener {
     }
     private void row(Player p,String cat,String action,String text,double value){
         State s=state(p);
+        if(!cat.equals("movement")&&!cat.equals("geometry"))app.desk.record(p,cat+" "+action+" • "+text);
         if(s.rows.size()>=512)s.rows.removeFirst();
         s.rows.addLast(new Row(Bukkit.getCurrentTick(),System.nanoTime(),cat,action,text,app.analysis.healthy(p)&&!app.manualWeakness.running(p),value));
     }
@@ -218,7 +219,7 @@ final class Investigation implements Listener {
     void flush(){
         for(Player p:Bukkit.getOnlinePlayers()){State s=states.get(p.getUniqueId());if(s!=null)archive(p,s);}
     }
-    @EventHandler public void quit(PlayerQuitEvent e){State s=states.remove(e.getPlayer().getUniqueId());if(s!=null)archive(e.getPlayer(),s);}
+    @EventHandler public void quit(PlayerQuitEvent e){app.desk.logs.remove(e.getPlayer().getUniqueId());app.desk.archive(e.getPlayer().getUniqueId());State s=states.remove(e.getPlayer().getUniqueId());if(s!=null)archive(e.getPlayer(),s);}
     @EventHandler public void death(PlayerDeathEvent e){State s=states.remove(e.getEntity().getUniqueId());if(s!=null)archive(e.getEntity(),s);}
     String describe(Player p,String detail,boolean review){
         int now=Bukkit.getCurrentTick();State s=state(p);
@@ -315,5 +316,5 @@ final class Investigation implements Listener {
         for(Row r:rows.subList(Math.max(0,rows.size()-limit),rows.size()))sender.sendMessage("t"+r.tick+" "+r.category+" "+r.text+(r.healthy?"":" [timing paused]"));
         return true;
     }
-    void broken(Player p,long nanos){row(p,"crystal","break","confirmed own hit "+BehaviourAnalysis.num(nanos/1e6)+" ms",0);}
+    void broken(Player p,long nanos){row(p,"crystal","break","confirmed own hit and explosion "+BehaviourAnalysis.num(nanos/1e6)+" ms",0);}
 }

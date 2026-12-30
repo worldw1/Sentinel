@@ -17,7 +17,7 @@ final class Panel implements Listener {
     private static final class View implements InventoryHolder {
         final Map<Integer,String> names=new HashMap<>();
         final Inventory inventory=Bukkit.createInventory(this,54,Component.text("Sentinel • Staff dashboard"));
-        int tab,page;
+        int tab,page; List<String> rows=List.of();
         UUID target; String evidence,confirm;
         public Inventory getInventory(){return inventory;}
     }
@@ -79,6 +79,63 @@ final class Panel implements Listener {
         }
         staff.openInventory(v.inventory);
     }
+    private void live(View v,Player staff,Player target){
+        String priority=app.fights.verdict(target);
+        Material status=priority.startsWith("Priority")?Material.RED_CONCRETE:priority.startsWith("Observe")?Material.ORANGE_CONCRETE:
+            priority.startsWith("Timing")?Material.GRAY_CONCRETE:Material.CYAN_CONCRETE;
+        v.inventory.setItem(4,item(status,target.getName()+" • "+app.desk.context(target),priority+" | "+app.quality.describe(target)+" | "+app.fights.remaining(staff,target),true));
+        v.inventory.setItem(10,item(Material.END_CRYSTAL,"Crystal precision",app.precision.graph(target,"CrystalPrecision"),true));
+        v.inventory.setItem(11,item(Material.RESPAWN_ANCHOR,"Anchor precision",app.recorder.graph(target)+" | Click for saved cycles",true));
+        v.inventory.setItem(12,item(Material.TOTEM_OF_UNDYING,"Totem precision",app.totems.external()?"Paused by TotemGuard":app.precision.graph(target,"TotemPrecision"),true));
+        var bars=app.fights.graph(target);
+        v.inventory.setItem(17,item(Material.COMPARATOR,"Consistency",bars.isEmpty()?"Waiting for samples":String.join(" | ",bars),true));
+        v.inventory.setItem(14,item(Material.CLOCK,"Network",app.quality.describe(target),true));
+        v.inventory.setItem(34,item(Material.BARRIER,"Stop sample",app.fights.remaining(staff,target),false));
+    }
+    void refresh(){
+        for(Player staff:Bukkit.getOnlinePlayers()){
+            if(!(staff.getOpenInventory().getTopInventory().getHolder() instanceof View v)||v.tab<100)continue;
+            Player target=Bukkit.getPlayer(v.target);
+            if(!canCheck(staff)||target==null||!staff.canSee(target)){staff.closeInventory();continue;}
+            if(v.tab==100)live(v,staff,target);
+        }
+    }
+    private void button(View v,int slot,Material type,String title,String lore,String command){
+        v.inventory.setItem(slot,item(type,title,lore,true));
+        if(command!=null)v.names.put(slot,command);
+    }
+    private void subpage(Player staff,Player target,int tab,int page,String pending,List<String> saved){
+        View v=new View();v.target=target.getUniqueId();v.tab=tab;v.page=page;v.confirm=pending;
+        String name=target.getName();
+        button(v,45,Material.ARROW,"Back to "+name,"Investigation dashboard",null);
+        if(tab==101){
+            v.rows=saved==null?app.desk.timeline(target):saved;
+            int start=page*36;
+            for(int i=start;i<Math.min(start+36,v.rows.size());i++){
+                var row=v.rows.get(i);
+                String[] parts=row.split(" • ",2);
+                button(v,9+i-start,Material.PAPER,parts[0],parts.length>1?parts[1]:row,null);
+            }
+            button(v,4,Material.CLOCK,"30 seconds • "+v.rows.size()+" rows","Frozen view, oldest to newest | Page "+(page+1),null);
+            if(page>0)button(v,47,Material.ARROW,"Earlier","Previous page",null);
+            if(start+36<v.rows.size())button(v,51,Material.ARROW,"Later","Next page",null);
+            button(v,49,Material.SUNFLOWER,"Refresh","Read the last 30 seconds again",null);
+            button(v,53,Material.BOOK,"Saved alert","Show the latest review in chat","timeline "+name+" last");
+        }else{
+            int slot=9;
+            for(var e:app.desk.help.entrySet()){
+                String k=e.getKey();
+                boolean suppressed=app.totems.external()&&k.equals("TotemPrecision");
+                boolean enabled=app.enabled(k);
+                button(v,slot++,suppressed?Material.GRAY_DYE:enabled?Material.LIME_DYE:Material.RED_DYE,k,
+                    e.getValue()+" | "+app.desk.calibration(k)+" | "+(suppressed?"Paused by TotemGuard":enabled?"Enabled":"Disabled")+
+                    " | Left click to explain"+(app.allowed(staff,"admin")&&!suppressed?" | Right click twice to "+(enabled?"disable":"enable"):""),"explain "+k);
+            }
+            if(pending!=null)button(v,4,Material.REDSTONE,"Confirm "+pending,"Right click the same rule again",null);
+            button(v,49,Material.COMPARATOR,"Compatibility",String.join(" | ",app.desk.compatibility()),"compatibility");
+        }
+        staff.openInventory(v.inventory);
+    }
     void investigate(Player staff,Player target,String confirm){
         if(!staff.canSee(target)||!canCheck(staff))return;
         View v=new View();v.tab=100;v.target=target.getUniqueId();v.confirm=confirm;
@@ -125,12 +182,46 @@ final class Panel implements Listener {
                 }
             }
         }
+        for(int i=0;i<FightReview.EXTRA.size();i++){
+            String mode=FightReview.EXTRA.get(i);
+            button(v,36+i,Material.SPYGLASS,mode,mode.equals("extended")?"5 minutes at 20 TPS":"15 seconds at 20 TPS","check "+name+" "+mode);
+        }
+        if(app.allowed(staff,"admin")||app.allowed(staff,"review")||app.allowed(staff,"progress"))button(v,8,Material.ARROW,"Back","Online players",null);
+        button(v,0,Material.CLOCK,"30-second timeline","Open recent events",null);
+        button(v,1,Material.COMPARATOR,"Checks and compatibility","Inspect rules and false-positive warnings",null);
+        button(v,2,Material.WRITTEN_BOOK,"Sessions","Compare previous means","compare "+name+" sessions");
+        button(v,6,Material.SPYGLASS,"Priority","Read current evidence groups","verdict "+name);
+        button(v,7,Material.REDSTONE,"Compatibility",String.join(" | ",app.desk.compatibility()),"compatibility");
+        if(app.allowed(staff,"admin")||staff.hasPermission("sentinel.moderate")){
+            boolean listed=app.data.contains("watchlist."+v.target);
+            button(v,46,Material.ENDER_EYE,"Spectate","Use /sentinel return to leave","spectate "+name);
+            button(v,47,Material.NAME_TAG,listed?"Remove from watchlist":"Add to watchlist","Change watchlist membership","watchlist "+name+(listed?" remove":" add"));
+            button(v,48,Material.WRITABLE_BOOK,"Staff notes","Add with /sentinel notes "+name+" <text>","notes "+name);
+        }
+        live(v,staff,target);
         staff.openInventory(v.inventory);
     }
     private boolean canCheck(Player p){return app.allowed(p,"admin")||p.hasPermission("sentinel.check");}
-    private void action(Player staff,View v,int slot){
+    private void action(Player staff,View v,int slot,boolean right){
         Player target=Bukkit.getPlayer(v.target);
         if(!canCheck(staff)||target==null||!staff.canSee(target)){staff.closeInventory();return;}
+        if(v.tab==100&&slot==8){show(staff,0,0);return;}
+        if(v.tab==100&&(slot==0||slot==1)){subpage(staff,target,101+slot,0,null,null);return;}
+        if(v.tab>100){
+            if(slot==45){investigate(staff,target,null);return;}
+            if(v.tab==101&&(slot==47||slot==49||slot==51)&&v.inventory.getItem(slot)!=null){
+                subpage(staff,target,101,slot==49?0:v.page+(slot==47?-1:1),null,slot==49?null:v.rows);return;
+            }
+            String cmd=v.names.get(slot);if(cmd==null)return;
+            if(v.tab==102&&right&&cmd.startsWith("explain ")&&app.allowed(staff,"admin")){
+                String k=cmd.substring(8);
+                if(k.equals("TotemPrecision")&&app.totems.external())return;
+                String change=k+(app.enabled(k)?" off":" on");
+                if(!change.equals(v.confirm)){subpage(staff,target,102,0,change,null);return;}
+                staff.performCommand("sentinel checks "+change);subpage(staff,target,102,0,null,null);return;
+            }
+            staff.closeInventory();staff.performCommand("sentinel "+cmd);return;
+        }
         if(slot==49){investigate(staff,target,null);return;}
         if((slot==51||slot==53)&&v.inventory.getItem(slot)!=null){
             if(!staff.hasPermission("sentinel.moderate")&&!app.allowed(staff,"admin"))return;
@@ -151,7 +242,7 @@ final class Panel implements Listener {
         int slot=event.getRawSlot();if(slot<0 || slot>=54)return;
         Bukkit.getScheduler().runTask(app,()->{
             if(!p.isOnline() || p.getOpenInventory().getTopInventory().getHolder()!=v)return;
-            if(v.tab==100){action(p,v,slot);return;}
+            if(v.tab>=100){action(p,v,slot,event.isRightClick());return;}
             if(!app.allowed(p,"admin")&&!app.allowed(p,"review")&&!app.allowed(p,"progress")){p.closeInventory();return;}
             if(v.target!=null) {
                 Player target=Bukkit.getPlayer(v.target);
