@@ -42,13 +42,33 @@ final class FightSeries {
         }
         int independent=(int)fights.values().stream().filter(n->n>=3).count();
         return new Report(sample.size(),best,independent,run,mode,sum/sample.size(),(hi-lo)/1000.0,
-            run>0&&independent>=2&&sample.size()>=minimum&&best*100>=percent*sample.size());
+            run>=3&&fights.getOrDefault(sample.getLast().fight,0)>=3&&independent>=2&&sample.size()>=minimum&&best*100>=percent*sample.size());
+    }
+    String audit(int now,int span,String mode){
+        var samples=rows.stream().filter(r->now-r.tick>=0&&now-r.tick<span).toList();
+        if(samples.isEmpty())return "";
+        var values=samples.stream().mapToLong(Point::us).sorted().toArray();
+        int n=values.length;
+        if(mode.equals("tickgrid")){
+            long aligned=Arrays.stream(values).filter(FightSeries::nearTick).count();
+            return aligned+"/"+n+" near 50ms boundaries • "+(aligned*10>=9L*n?"tick dominated":"mixed timing");
+        }
+        if(mode.equals("fightcheck")){
+            Map<Integer,Integer> counts=new LinkedHashMap<>();
+            samples.forEach(r->counts.merge(r.fight,1,Integer::sum));
+            return counts.size()+" fights • "+counts.values().stream().filter(v->v>=3).count()+" with 3+ samples • latest "+counts.get(samples.getLast().fight);
+        }
+        return String.format(Locale.ROOT,"n=%d • median %.2fms • middle 50%% %.2f–%.2fms%s",n,
+            (values[(n-1)/2]+values[n/2])/2000.0,values[(n-1)/4]/1000.0,values[3*(n-1)/4]/1000.0,n<10?" • small sample":"");
+    }
+    private static boolean nearTick(long us){
+        long remainder=us%50000;
+        return remainder<=1500||remainder>=48500;
     }
     boolean aligned(int now){
         int n=0,aligned=0;
         for(Point row:rows)if(now-row.tick<12000){
-            n++;long remainder=row.us%50000;
-            if(remainder<=1500||remainder>=48500)aligned++;
+            n++;if(nearTick(row.us))aligned++;
         }
         return n>0&&aligned*100>=90*n;
     }
