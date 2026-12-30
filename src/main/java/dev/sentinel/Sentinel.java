@@ -32,6 +32,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final Combat combat=new Combat();
     final Monitor monitor=new Monitor(this);
     final Diagnostics diagnostics=new Diagnostics(this);
+    final AnchorRecorder recorder=new AnchorRecorder(this);
     final Investigation investigation=new Investigation(this);
     final SessionReview sessions=new SessionReview(this);
     final CombatBursts bursts=new CombatBursts(this);
@@ -69,7 +70,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         }
         monitor.start();
         diagnostics.start();
-        for(Listener listener:List.of(investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
+        for(Listener listener:List.of(recorder,investigation,sessions,bursts,quality,tg,patterns,weakness,manualWeakness,timing))getServer().getPluginManager().registerEvents(listener,this);
         tg.start();
         getServer().getPluginManager().registerEvents(tools,this);
         getServer().getPluginManager().registerEvents(analysis,this);
@@ -88,6 +89,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             totems.tick(tick);
             combat.tick(tick);
             monitor.tick(tick);
+            recorder.expire(tick);
             anchors.values().removeIf(a -> tick - a.placed() > 200);
             hits.values().removeIf(h -> h.tick() != tick);
         }, 1, 1);
@@ -113,6 +115,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         quality.configure();
         sessions.configure();
         investigation.configure();
+        recorder.configure();
         bursts.clear();
         manualWeakness.reset();
         weakness.reset();
@@ -137,20 +140,26 @@ public final class Sentinel extends JavaPlugin implements Listener {
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
     public void place(BlockPlaceEvent e) {
-        if (e.canBuild() && e.getBlockPlaced().getBlockData() instanceof RespawnAnchor a && a.getCharges()==0) {
+        long received=System.nanoTime();
+        if(!e.canBuild())return;
+        boolean fresh=e.getBlockPlaced().getBlockData() instanceof RespawnAnchor a && a.getCharges()==0;
+        recorder.placed(e.getPlayer(),e.getBlockPlaced(),fresh,received);
+        if(fresh){
             bursts.place(e.getPlayer(),"anchor");
             timing.anchorStart(e.getPlayer(),e.getBlockPlaced().getLocation());
             anchors.put(Pos.of(e.getBlockPlaced()), new Anchor(e.getPlayer().getUniqueId(), Bukkit.getCurrentTick(), false, false));
         }
     }
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
-    public void broken(BlockBreakEvent e) { anchors.remove(Pos.of(e.getBlock())); }
+    public void broken(BlockBreakEvent e) { recorder.broken(e.getBlock()); anchors.remove(Pos.of(e.getBlock())); }
 
     @EventHandler(priority=EventPriority.MONITOR)
     public void interact(PlayerInteractEvent e) {
+        long received=System.nanoTime();
         Block b = e.getClickedBlock();
         if (e.getAction()!=Action.RIGHT_CLICK_BLOCK || b==null || e.useInteractedBlock()==Event.Result.DENY
                 || !(b.getBlockData() instanceof RespawnAnchor a)) return;
+        recorder.interact(e.getPlayer(),b,e.getMaterial()==Material.GLOWSTONE,a.getCharges(),received);
         if(e.getMaterial()==Material.GLOWSTONE && a.getCharges()==0){timing.charge(e.getPlayer(),b.getLocation());investigation.event(e.getPlayer(),"anchor","charge interaction");}
         anchors.computeIfPresent(Pos.of(b), (key, value) -> value.interact(e.getPlayer().getUniqueId(),
                 e.getMaterial()==Material.GLOWSTONE, a.getCharges(),Bukkit.getCurrentTick()));
@@ -162,6 +171,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if (state==null || state.getType()!=Material.RESPAWN_ANCHOR) return;
         Anchor a = anchors.remove(Pos.of(state.getBlock()));
         if (a==null) return;
+        if(a.armed())recorder.blast(Bukkit.getPlayer(a.owner()),state.getBlock().getLocation());
         if(a.armed())timing.blast(Bukkit.getPlayer(a.owner()),state.getBlock().getLocation());
         Kind kind = a.explosion(Bukkit.getCurrentTick());
         if(a.armed())investigation.event(Bukkit.getPlayer(a.owner()),"anchor","confirmed blast "+(Bukkit.getCurrentTick()-a.placed()+1)+"t");

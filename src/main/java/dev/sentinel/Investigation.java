@@ -256,6 +256,12 @@ final class Investigation implements Listener {
         Player p=Bukkit.getPlayerExact(args[1]);
         if(p==null||(sender instanceof Player viewer&&!viewer.canSee(p))){sender.sendMessage("No visible online player. For saved evidence use /sentinel evidence <name> with staff access.");return true;}
         State s=state(p);
+        if(sub.equals("anchor")&&args.length==3&&args[2].equalsIgnoreCase("history")){
+            app.recorder.show(p,sender);
+            var recent=app.data.getStringList(p.getUniqueId()+".anchorPrecision.recent");
+            if(recent.isEmpty())sender.sendMessage("No saved anchor cycles.");
+            recent.forEach(sender::sendMessage);return true;
+        }
         if(sub.equals("debug")){
             if(!admin){sender.sendMessage("Admin required.");return true;}
             if(args.length==3&&args[2].equalsIgnoreCase("stop")){s.debug=null;sender.sendMessage("Diagnostics stopped.");return true;}
@@ -304,6 +310,7 @@ final class Investigation implements Listener {
                 sender.sendMessage("View turn vs target bearing r="+BehaviourAnalysis.num(BehaviourAnalysis.correlation(s.pairs.stream().mapToDouble(Pair::turn).toArray(),s.pairs.stream().mapToDouble(Pair::target).toArray()))+" • eye error (degrees) "+BehaviourAnalysis.stats(s.pairs.stream().mapToDouble(Pair::error).toArray()).display());
             }else sender.sendMessage("Insufficient paired turns for correlation.");
         }
+        if(sub.equals("anchor"))app.recorder.show(p,sender);
         if(sub.equals("crystal"))sender.sendMessage("Uncancelled placements "+rows.stream().filter(r->r.action.equals("place")).count()+" • matched own breaks "+rows.stream().filter(r->r.action.equals("break")).count()+" • buffer may start mid-cycle");
         for(Row r:rows.subList(Math.max(0,rows.size()-limit),rows.size()))sender.sendMessage("t"+r.tick+" "+r.category+" "+r.text+(r.healthy?"":" [timing paused]"));
         return true;
