@@ -104,3 +104,6 @@ fight-review:
   minimum: 20
   percent: 90
   width-micros: 2000
+  # Map exact world names to spawn, excluded, practice, duel or survival.
+  # Example: {lobby: spawn, arena: duel, training: practice}
+  worlds: {}
