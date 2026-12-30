@@ -1,5 +1,45 @@
 # Sentinel 2.1 coverage by worldw1
 
+## Staff review queue
+
+Run `/sus gui` to see visible online players. Filter names with `/sus gui Alex`. The grid refreshes every second. Hover for counts, assignment, ping and timing distribution. Left click to investigate with sentinel.check or right click for history. The queue requires sentinel.sus, the review role or administrator access. Use /sentinel sus if another plugin owns /sus.
+
+| Task | Command |
+| --- | --- |
+| Recent suspects including offline players | `/sus all 2` for page two, or `/sus` for online only |
+| Track a player until removed | `/sus watch Alex` and `/sus unwatch Alex` with moderator access |
+| Recent UTC activity and session comparisons | `/sus history Alex` or `/sentinel inspect Alex` |
+| Browse the event timeline | `/sentinel replay Alex 180` within the event cap |
+| Active timed observations and online assignments | `/sentinel staff` with sentinel.check |
+| Export the timeline, session summaries and case evidence | `/sentinel evidence Alex export` with moderator access |
+| Check mean and peak processing times for sampled fight rules | `/sentinel performance` |
+| Compare staff-confirmed and dismissed results | `/sentinel accuracy` with moderator access |
+| List shared networks or check one connection | `/alts 2` for page two or `/sentinel vpncheck Alex` with sentinel.alt |
+
+A review or three separate progress bursts qualifies by default. Events within five seconds count as one burst. Priority requires at least two groups among crystal, anchor and utility actions in separate bursts. Ties use review count then recency. Entries expire after flags.active-minutes (10 by default). Watched players get a persistent marker and eligible staff can receive extra notices at most once per 15 seconds. Watching does not raise priority.
+
+Routed Grim, airborne Simulation and totem signals, network matches, silent samples and login refusals do not add priority. New events during poor connection quality, grouped packets or server lag are marked held in /flags and excluded from the queue. This filter does not change existing alerts or enforcement. Keep flight.kick false when Grim handles movement enforcement. TotemGuard retains refill checks.
+
+Timing heatmaps show six 50 ms bins ending in 250+ ms. Compare current means with up to ten previous session means per action, saved after at least three samples. Staff feedback is a proportion of labelled results, not a measured cheat detection rate. None of these tools automatically punish suspects.
+
+### Optional settings
+
+Merge into the existing sections of config.yml. Reload with /sentinel reload. The competitive queue uses five bursts, casual uses three and custom uses minimum-bursts. Profiles only change queue admission. Discord priority notices use the combat route.
+
+```yaml
+sus:
+  profile: custom
+  minimum-bursts: 3
+  discord: false
+vpn:
+  auto-update: false
+alt:
+  max-connections: 0
+  ban-alerts: false
+```
+
+When enabled, the server downloads the two VPN-only lists from X4BNet over HTTPS once a day. It validates the ranges before replacing the local cache. Failed updates keep the previous list and retry after an hour. No player address is sent. A positive connection limit caps simultaneous logins from one public address. VPN exceptions bypass that cap. Verify forwarding before enabling it. Ban-link alerts privately inform sentinel.alt staff when a joining account shares a retained address with a banned account. They never trigger a ban.
+
 ## Login checks and staff flags
 
 **Upgrade notice** — VPN blocking and shared-network history are enabled by default. Verify that Paper sees each player's real address before deployment. Behind a proxy, restrict backend access and use authenticated forwarding. A shared proxy address can lead to mass blocking or misleading links. Set vpn.enabled and alt.enabled to false until forwarding is correct.
@@ -35,7 +75,7 @@ flags:
   active-minutes: 10
 ```
 
-Sentinel compares public addresses against a bundled [X4BNet VPN list](https://github.com/X4BNet/lists_vpn) locally. It uses the VPN-only IPv4 and IPv6 snapshot, not the broader datacenter list. Its MIT notice and upstream attribution are in src/main/resources/vpn-networks.txt. List data is updated with plugin builds, never fetched at login. Unknown exits can pass and reassigned addresses can match incorrectly. No provider gets player addresses.
+Sentinel compares public addresses against a bundled [X4BNet VPN list](https://github.com/X4BNet/lists_vpn) locally. It uses the VPN-only IPv4 and IPv6 snapshot, not the broader datacenter list. Its MIT notice and upstream attribution are in src/main/resources/vpn-networks.txt. The bundled list is used unless optional background updates are enabled. Unknown exits can pass and reassigned addresses can match incorrectly. No provider gets player addresses.
 
 For a mistaken block add the verified account UUID to exempt-uuids on authenticated servers or a narrowly scoped numeric address or CIDR to allow-ranges. Allow rules take priority. Use extra-ranges to supplement the snapshot. Example on staging only — add the tester's public IP to extra-ranges, reload and reconnect, then remove the test entry and reload. Already connected players are unaffected.
 
