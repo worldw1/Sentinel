@@ -12,7 +12,7 @@ commands:
     usage: /alts [page]
   sus:
     description: Show recent players for staff review
-    usage: /sus [all|gui|watch|unwatch|history] [page or name]
+    usage: /sus [all|gui|watch|unwatch|history|why] [page or name]
   flags:
     description: Browse retained Sentinel alerts in staff chat
     usage: /flags [newest|active|all|types] [player] [page]
