@@ -17,7 +17,7 @@ final class Panel implements Listener {
     private static final class View implements InventoryHolder {
         final Map<Integer,String> names=new HashMap<>();
         final Inventory inventory=Bukkit.createInventory(this,54,Component.text("Sentinel • Staff dashboard"));
-        int tab,page,filter,family;boolean newest; List<String> rows=List.of();
+        int tab,page,filter,family;boolean newest,unassignedOnly; List<String> rows=List.of();
         UUID target; String evidence,confirm;
         public Inventory getInventory(){return inventory;}
     }
@@ -98,12 +98,13 @@ final class Panel implements Listener {
         View v=new View();v.tab=107;v.target=staff.getUniqueId();v.page=page;v.confirm=search;
         drawSus(staff,v);staff.openInventory(v.inventory);
     }
-    private static final List<String> FILTERS=List.of("All","Priority","Watched","Mine","Unassigned","Stable connection","Multiple review bursts","Single evidence group","Active in last minute","Crystal and anchor");
+    private static final List<String> FILTERS=List.of("All","Priority","Watched","Mine","Unassigned","Stable connection","Multiple review bursts","Single evidence group","Active in last minute","Crystal and anchor","Multiple reviews with anchor evidence","Multiple reviews with crystal evidence");
     private static final List<String> FAMILIES=List.of("all","crystal","anchor","utility");
     private void drawSus(Player staff,View v){
         v.inventory.clear();v.names.clear();
         String query=v.confirm.toLowerCase(Locale.ROOT);
         var list=new ArrayList<>(app.staffWatch.queue(staff,false).stream().filter(r->r.name().toLowerCase(Locale.ROOT).contains(query))
+            .filter(r->!v.unassignedOnly||!app.data.contains(r.id()+".owner"))
             .filter(r->v.family==0||r.families().contains(FAMILIES.get(v.family)))
             .filter(r->switch(v.filter){
                 case 1 -> r.priority();
@@ -113,11 +114,14 @@ final class Panel implements Listener {
                 case 6 -> r.reviews()>=2;
                 case 7 -> r.groups()==1;
                 case 8 -> r.latest()>=System.currentTimeMillis()-60000;
+                case 10 -> r.reviews()>=2&&r.families().contains("anchor");
+                case 11 -> r.reviews()>=2&&r.families().contains("crystal");
                 case 9 -> r.families().contains("crystal")&&r.families().contains("anchor");
                 case 5 -> {Player p=Bukkit.getPlayer(r.id());yield p!=null&&app.quality.reason(p).isEmpty()&&!app.lab.busy&&!app.diagnostics.grouped(r.id());}
                 default -> true;
             }).toList());
         if(v.newest)list.sort(Comparator.comparingLong(Suspects.Entry::latest).reversed());
+        button(v,3,Material.NAME_TAG,v.unassignedOnly?"Unassigned only":"Any assignment","Click to combine with evidence and queue filters","assignments");
         button(v,2,Material.SPYGLASS,"Evidence • "+FAMILIES.get(v.family),"Cycle combat groups | Combines with the hopper filter","groups");
         button(v,6,Material.PAPER,"Admission criteria",app.staffWatch.window()+" | Separate bursts contribute one group each | Shift left click to explain a player | Shift right click to claim or release","criteria");
         button(v,0,Material.HOPPER,FILTERS.get(v.filter),"Click to cycle filters | Right click to go back","filter");
@@ -146,6 +150,7 @@ final class Panel implements Listener {
     private void clickSus(Player staff,View v,int slot,boolean right,boolean shift){
         if(!app.staffWatch.access(staff)){staff.closeInventory();return;}
         if(slot==6)return;
+        if(slot==3){v.unassignedOnly=!v.unassignedOnly;v.page=0;drawSus(staff,v);return;}
         if(slot==2){v.family=Math.floorMod(v.family+(right?-1:1),FAMILIES.size());v.page=0;drawSus(staff,v);return;}
         if(slot==0||slot==1){
             if(slot==0)v.filter=Math.floorMod(v.filter+(right?-1:1),FILTERS.size());else v.newest=!v.newest;
@@ -153,7 +158,7 @@ final class Panel implements Listener {
         }
         if(slot==7&&app.staffWatch.networkAccess(staff)){staff.closeInventory();app.staffWatch.feed(staff);return;}
         if(slot==8&&app.staffWatch.networkAccess(staff)){staff.closeInventory();app.staffWatch.vpnAudit(staff);return;}
-        if(slot==49){v.confirm="";v.filter=v.family=v.page=0;v.newest=false;drawSus(staff,v);return;}
+        if(slot==49){v.confirm="";v.filter=v.family=v.page=0;v.newest=v.unassignedOnly=false;drawSus(staff,v);return;}
         if((slot==45||slot==53)&&v.inventory.getItem(slot)!=null){v.page+=slot==45?-1:1;drawSus(staff,v);return;}
         String id=v.names.get(slot);if(id==null)return;
         if(slot==47||slot==48||slot==51){staff.closeInventory();staff.performCommand(slot==48?"sentinel accuracy":slot==47?"sentinel staff":"sentinel:alts");return;}
@@ -219,7 +224,7 @@ final class Panel implements Listener {
                 String k=ShadowRules.KEYS.get(i),mode=app.lab.mode(k);
                 boolean suppressed=k.equals("CrystalInventorySync")&&app.totems.external();
                 String path="labRatings."+k+".";
-                button(v,9+i,mode.equals("review")?Material.ORANGE_DYE:mode.equals("shadow")?Material.CYAN_DYE:Material.GRAY_DYE,
+                button(v,i<36?9+i:i-36,mode.equals("review")?Material.ORANGE_DYE:mode.equals("shadow")?Material.CYAN_DYE:Material.GRAY_DYE,
                     k+" • "+(suppressed?"TotemGuard":!app.enabled(k)?"off":mode),ShadowRules.HELP.get(i)+
                     " | Valid "+app.data.getLong(path+"valid")+" • dismissed "+app.data.getLong(path+"false")+
                     " | Admin right click twice for "+ReviewPolicy.next(mode),"explain "+k);
@@ -283,8 +288,8 @@ final class Panel implements Listener {
             }
             button(v,49,Material.BARRIER,"Stop observation","End current sample","check "+name+" stop");
         }else if(tab==108){
-            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing","Same-action runs","Fight balance","Cycle totals","Phase tick alignment"};
-            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights","Adjacent timings within 0.5 ms","Share from the largest fight","Combined median and matches within 0.5 ms","Check both stages against 50 ms ticks"};
+            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing","Same-action runs","Fight balance","Cycle totals","Phase tick alignment","Anchor and crystal switches","Full cycle alignment"};
+            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights","Adjacent timings within 0.5 ms","Share from the largest fight","Combined median and matches within 0.5 ms","Check both stages against 50 ms ticks","Compare switch and finish medians","Complete cycles near server ticks"};
             for(int i=0;i<FightReview.AUDITS.size();i++)
                 button(v,i<7?19+i:28+i-7,Material.SPYGLASS,labels[i],tips[i]+" | 90 seconds at 20 TPS","check "+name+" "+FightReview.AUDITS.get(i));
             button(v,49,Material.BARRIER,"Stop sample","End observation","check "+name+" stop");
