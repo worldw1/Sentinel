@@ -1,3 +1,15 @@
+## 2.2.3
+
+Sentinel 2.2.3 by worldw1 for Paper 1.21.11
+
+- AnchorToCrystalPhasePair and CrystalToAnchorPhasePair start in Shadow Mode. They compare time to the next placement and time to finish with a confirmed crystal hit or anchor trigger.
+- Reject reversed anchor timestamps and ignore cover outside the anchor cycle. Include whole cycles near 50 ms multiples in timing holds.
+- Run `/sentinel check Alex handoff` for transitions near both medians after six samples. Run `/sentinel check Alex totalgrid` for cycles within 1.5 ms of a tick boundary. Both observe for 90 seconds at 20 TPS.
+- In `/sus gui`, combine unassigned-only with multiple reviews and anchor or crystal evidence. Reviews can involve different checks.
+- Account comparisons report consecutive shared UTC days on one network. Shared connections cannot prove identity.
+- VPN reports distinguish custom and feed matches. At least half the addresses in each IP family of each list must overlap the other list. Major legitimate changes may require a new packaged snapshot.
+- No new movement, refill or punishment rules. These observations cannot identify an installed client. Live combined-plugin testing remains outstanding.
+
 ## 2.2.2
 
 Sentinel 2.2.2 by worldw1 for Paper 1.21.11
