@@ -25,16 +25,30 @@ final class LinkHistory {
         return result.toString();
     }
     record Comparison(int networks,int dates,int repeatedNetworks){}
+    private static Map<String,Set<Long>> byNetwork(List<String> rows,long since){
+        Map<String,Set<Long>> index=new HashMap<>();
+        for(String row:rows){
+            int split=row.indexOf(' ');
+            if(split<1||split==row.length()-1||row.substring(split).isBlank())continue;
+            try{
+                var visits=days(row,since);
+                if(!visits.isEmpty())index.computeIfAbsent(row.substring(0,split),k->new HashSet<>()).addAll(visits);
+            }catch(NumberFormatException ignored){ /* Ignore malformed history in comparisons. */ }
+        }
+        return index;
+    }
     static Comparison compare(List<String> first,List<String> second,long since,int minimum){
+        var left=byNetwork(first,since);
+        var right=byNetwork(second,since);
         int networks=0,repeated=0;
         Set<Long> dates=new HashSet<>();
-        for(String a:first)for(String b:second){
-            if(!a.split(" ")[0].equals(b.split(" ")[0]))continue;
-            Set<Long> common=new HashSet<>(days(a,since));
-            var peer=days(b,since);
-            if(common.isEmpty()||peer.isEmpty())continue;
+        for(var entry:left.entrySet()){
+            var peer=right.get(entry.getKey());
+            if(peer==null)continue;
             networks++;
-            common.retainAll(peer);dates.addAll(common);
+            var common=entry.getValue();
+            common.retainAll(peer);
+            dates.addAll(common);
             if(common.size()>=minimum)repeated++;
         }
         return new Comparison(networks,dates.size(),repeated);
