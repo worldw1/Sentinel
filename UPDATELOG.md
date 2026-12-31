@@ -1,3 +1,15 @@
+## 2.2.4
+
+Sentinel 2.2.4 by worldw1 for Paper 1.21.11
+
+- Start with `/sentinel alerts status`. Run `/sentinel alerts all` for progress and reviews until logout. Use `on` to restore role defaults or `off` to mute. Requires a progress, review or admin role. The bell in `/sus gui` shows the same controls.
+- Combat reviews now use separate cooldowns per player and rule. All qualifying rules in a pass can appear. Shadow Mode remains silent. Discord has separate limits.
+- Use `/sentinel check Alex livepvp` with sentinel.check for a private stream of confirmed cycles, fast counts, exclusions and cooldowns. Stop with `/sentinel check Alex stop`. The check lasts 90 seconds at 20 TPS. The final history also includes earlier samples.
+- AnchorRapid and CrystalRapid send progress when at least 8 of the latest 10 eligible action ticks within 600 ticks are fast and the latest is fast. Thresholds are at most 2 inclusive ticks or 10 ms respectively. Only the newest action on a tick counts. Shorter analysis windows still apply. Use disabled-checks to opt out by name. No automatic punishments.
+- Preserve same-owner anchor tracking through empty interactions and additional charges. Ignore unarmed explosions in timing analysis.
+- Single-account alt reports use the last shared date. VPN checks list packaged, active, custom and allowlist matches separately.
+- No new movement or refill checks. Server timing cannot prove client identity. Live combined-plugin testing remains outstanding.
+
 ## 2.2.3
 
 Sentinel 2.2.3 by worldw1 for Paper 1.21.11
