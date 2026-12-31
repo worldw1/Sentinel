@@ -35,3 +35,11 @@ Watch `/sentinel check Alex livepvp`. AnchorRapid uses up to two inclusive ticks
 Each check takes the latest ten eligible action ticks within 600 ticks, subject to the analysis window. At least eight must be fast, including the latest. Repeated actions on a tick count once.
 
 > Eight fast, one slow, then one fast gives 9/10. If the latest action is slow the rapid notice waits even when the overall share is high.
+
+## Distinguish a crystal swing from a confirmed hit
+
+Use `/sentinel combat Alex detail` and compare the event order with the live PvP feed.
+
+The confirmed path connects a placed crystal to its owner’s direct attack and matching explosion. A missed swing, cancellation or another player breaking the crystal can leave an incomplete cycle.
+
+> A video of rapid swings cannot provide the server's placement-to-hit sample count.
