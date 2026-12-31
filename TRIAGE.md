@@ -59,3 +59,11 @@ Run `/sentinel check Alex fightcheck` and `/sentinel check Alex balance` separat
 The first reports fights with three or more samples. The second shows the largest fight's share. If one duel supplies more than 75%, collect another independent exchange.
 
 > Nine of ten samples from one duel can look remarkably consistent. The second duel still has only one sample.
+
+## Record a defensible staff decision
+
+Open `/sentinel shadow case SNT-1` with the real case ID. Review the original evidence before assigning a label. Check aggregate feedback with `/sentinel accuracy`.
+
+Keep this note with the case. **Observed** — action, counts, time. **Conditions** — ping, TPS, holds. **Alternatives** — lag, protection, shared activity. **Decision** — reason, reviewer and next step.
+
+> Leave an inconclusive case unlabelled. A one-time valid or false label affects later calibration.
