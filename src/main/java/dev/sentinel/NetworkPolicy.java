@@ -23,6 +23,7 @@ final class NetworkPolicy {
                 byte[] ip;
                 try{ip=InetAddress.getByName(parts[0]).getAddress();}
                 catch(UnknownHostException ex){throw new IllegalArgumentException("Invalid CIDR");}
+                if(parts[0].contains(":")&&ip.length!=16)throw new IllegalArgumentException("Mapped IPv4 range");
                 int bits=ip.length*8, prefix=parts.length==1?bits:Integer.parseInt(parts[1]);
                 if(prefix<1||prefix>bits)throw new IllegalArgumentException("Invalid prefix");
                 int suffix=bits-prefix;
