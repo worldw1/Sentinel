@@ -63,9 +63,27 @@ final class Analysis implements Listener {
     private String pattern(Trend t,String check,boolean qualifies){
         return qualifies && t.due(Bukkit.getCurrentTick(),cooldown)?check+" • "+t.ratio():"";
     }
+    private void cycle(Player p,String key,String detail,boolean quick){
+        String hold=app.quality.reason(p);
+        if(!healthy(p)&&hold.isEmpty())hold="game mode, ping or TPS";
+        if(hold.isEmpty()&&(app.lab.busy||app.diagnostics.grouped(p.getUniqueId())||app.manualWeakness.running(p)))hold="load, grouped actions or test";
+        if(!app.enabled(key))hold=key+" disabled";
+        if(!hold.isEmpty()){
+            app.fights.live(p,detail+" • rapid check held: "+hold);
+            return;
+        }
+        int now=Bukkit.getCurrentTick();
+        Trend window=sample(p,key,0,quick);
+        var recent=window.recent(now);
+        String limits=key.equals("AnchorRapid")?"≤2t":"≤10ms";
+        boolean due=quick&&recent.rapid()&&window.due(now,cooldown);
+        app.fights.live(p,detail+" • "+recent.display()+" "+limits+(due?" • alert":quick&&recent.rapid()?" • cooldown":""));
+        if(due)app.report(p,key+" • "+recent.display()+" "+limits+" on distinct ticks • "+detail+" • observe only");
+    }
     void anchor(Player p,int ticks,Counter.Kind kind,int chargeGap){
         if(p==null)return;
         app.monitor.action(p,"anchor",ticks);
+        cycle(p,"AnchorRapid","anchor "+ticks+"t • charge to blast "+chargeGap+"t",ticks>=1&&ticks<=2);
         if(!healthy(p))return;
         Trend t=sample(p,"Anchor",ticks,ticks<=3);
         String extra=app.patterns.anchor(p,ticks,chargeGap);
@@ -83,6 +101,7 @@ final class Analysis implements Listener {
         if(p==null)return;
         double ms=nanos/1e6;
         app.monitor.action(p,"crystal",ms);
+        cycle(p,"CrystalRapid",String.format(Locale.ROOT,"crystal %.3fms",ms),ms>=0&&ms<=10);
         if(!healthy(p))return;
         int bucket=(int)Math.round(ms);
         boolean quick=ms<=limit && app.enabled("CrystalA");
