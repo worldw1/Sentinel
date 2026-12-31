@@ -98,7 +98,7 @@ final class Panel implements Listener {
         View v=new View();v.tab=107;v.target=staff.getUniqueId();v.page=page;v.confirm=search;
         drawSus(staff,v);staff.openInventory(v.inventory);
     }
-    private static final List<String> FILTERS=List.of("All","Priority","Watched","Mine","Unassigned","Stable connection");
+    private static final List<String> FILTERS=List.of("All","Priority","Watched","Mine","Unassigned","Stable connection","Multiple review bursts","Single evidence group");
     private static final List<String> FAMILIES=List.of("all","crystal","anchor","utility");
     private void drawSus(Player staff,View v){
         v.inventory.clear();v.names.clear();
@@ -110,6 +110,8 @@ final class Panel implements Listener {
                 case 2 -> app.data.contains("watchlist."+r.id());
                 case 3 -> staff.getName().equalsIgnoreCase(app.data.getString(r.id()+".owner"));
                 case 4 -> !app.data.contains(r.id()+".owner");
+                case 6 -> r.reviews()>=2;
+                case 7 -> r.groups()==1;
                 case 5 -> {Player p=Bukkit.getPlayer(r.id());yield p!=null&&app.quality.reason(p).isEmpty()&&!app.lab.busy&&!app.diagnostics.grouped(r.id());}
                 default -> true;
             }).toList());
@@ -279,10 +281,10 @@ final class Panel implements Listener {
             }
             button(v,49,Material.BARRIER,"Stop observation","End current sample","check "+name+" stop");
         }else if(tab==108){
-            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing"};
-            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights"};
+            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing","Same-action runs","Fight balance"};
+            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights","Adjacent timings within 0.5 ms","Share from the largest fight"};
             for(int i=0;i<FightReview.AUDITS.size();i++)
-                button(v,19+i,Material.SPYGLASS,labels[i],tips[i]+" | 90 seconds at 20 TPS","check "+name+" "+FightReview.AUDITS.get(i));
+                button(v,i<7?19+i:28+i-7,Material.SPYGLASS,labels[i],tips[i]+" | 90 seconds at 20 TPS","check "+name+" "+FightReview.AUDITS.get(i));
             button(v,49,Material.BARRIER,"Stop sample","End observation","check "+name+" stop");
         }else if(tab==101){
             int seconds=pending==null?30:Integer.parseInt(pending);
