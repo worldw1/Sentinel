@@ -43,3 +43,11 @@ Run `/sentinel check Alex holds` during another exchange. Check `/sentinel netwo
 A hold excludes unreliable evidence. A cooldown limits repeated notifications. Independent fight rules have separate timers. The default analysis cooldown is 60 seconds. Some detectors have their own limits.
 
 > An action visible in the private feed can be excluded from scoring. Record the reason alongside its timing.
+
+## Find observations kept in Shadow Mode
+
+Open `/sentinel shadow dashboard` and look up `/sentinel shadow history Alex` with staff check access.
+
+Silent rules collect cases without sending ordinary review messages. Check the exact rule and its configured mode before investigating Discord delivery. Leave new checks silent while calibrating.
+
+> A saved shadow case and an empty public alert log can both be correct.
