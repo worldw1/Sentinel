@@ -152,9 +152,9 @@ final class CaseLab {
             Player subject=Bukkit.getPlayerExact(a[2]);
             if(subject!=null&&(!(s instanceof Player viewer)||viewer.canSee(subject))){
                 var rows=app.fights.lines(subject,12000,"forensic");
-                for(String title:List.of("Earlier rules","2.1.6")){
+                for(String title:List.of("Earlier rules","Shadow by default")){
                     s.sendMessage(title);
-                    rows.stream().filter(x->ShadowRules.NEW.stream().anyMatch(k->x.startsWith(k+" "))==title.equals("2.1.6")).forEach(s::sendMessage);
+                    rows.stream().filter(x->ShadowRules.NEW.stream().anyMatch(k->x.startsWith(k+" "))==title.equals("Shadow by default")).forEach(s::sendMessage);
                 }
             }
             return true;
