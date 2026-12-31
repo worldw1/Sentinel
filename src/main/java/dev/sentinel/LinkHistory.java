@@ -24,7 +24,7 @@ final class LinkHistory {
         visits.forEach(d->result.add(d.toString()));
         return result.toString();
     }
-    record Comparison(int networks,int dates,int repeatedNetworks){}
+    record Comparison(int networks,int dates,int repeatedNetworks,long latestDay){}
     private static Map<String,Set<Long>> byNetwork(List<String> rows,long since){
         Map<String,Set<Long>> index=new HashMap<>();
         for(String row:rows){
@@ -51,7 +51,7 @@ final class LinkHistory {
             dates.addAll(common);
             if(common.size()>=minimum)repeated++;
         }
-        return new Comparison(networks,dates.size(),repeated);
+        return new Comparison(networks,dates.size(),repeated,Collections.max(dates.isEmpty()?Set.of(-1L):dates));
     }
     static int sharedDays(List<String> first,List<String> second,long since){
         return compare(first,second,since,1).dates();
