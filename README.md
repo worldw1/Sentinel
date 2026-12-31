@@ -2,6 +2,8 @@
 
 ## Network access and combat investigations by worldw1
 
+**[Field guide for staff and operators](FIELD-GUIDE.md)** · [Missing alerts checklist](worldw1-Alert-Checklist.pdf) · [Timing reference](worldw1-Timing-Card.pdf)
+
 [Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.2.4/Sentinel-2.2.4.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.2.4/Sentinel-2.2.4-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.2.4.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.2.4.pdf)
 
 These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
