@@ -54,6 +54,19 @@ final class FightSeries {
         if(samples.isEmpty())return "";
         var values=samples.stream().mapToLong(Point::us).sorted().toArray();
         int n=values.length;
+        if(mode.equals("cyclecost")||mode.equals("phasegrid")){
+            if(samples.stream().anyMatch(p->p.firstUs<0))return "";
+            if(mode.equals("phasegrid")){
+                long first=samples.stream().filter(p->nearTick(p.firstUs)).count();
+                long second=samples.stream().filter(p->nearTick(p.us)).count();
+                return "Near 50ms grid • first "+first+"/"+n+" • second "+second+"/"+n;
+            }
+            if(n<6)return "Need 6 complete cycles • "+n+" collected";
+            long[] totals=samples.stream().mapToLong(p->p.firstUs+p.us).sorted().toArray();
+            double center=median(totals);
+            long close=Arrays.stream(totals).filter(t->Math.abs(t-center)<=500).count();
+            return String.format(Locale.ROOT,"Total median %.2fms • %d/%d within ±0.5ms",center/1000,close,n);
+        }
         if(mode.equals("phasepairs")){
             if(samples.getFirst().firstUs<0)return "";
             long[] first=samples.stream().mapToLong(Point::firstUs).sorted().toArray();
@@ -120,7 +133,15 @@ final class FightSeries {
         for(Point row:rows)if(now-row.tick<12000){
             n++;if(alignedPoint(row))aligned++;
         }
-        return n>0&&aligned*100>=90*n;
+        if(n==0||aligned*100>=90*n)return n>0;
+        int recent=0,onGrid=0;
+        for(var it=rows.descendingIterator();it.hasNext();){
+            Point point=it.next();
+            if(point.fight!=rows.getLast().fight||now-point.tick>=12000)break;
+            recent++;
+            if(alignedPoint(point))onGrid++;
+        }
+        return recent>=3&&onGrid*100>=90*recent;
     }
     boolean adaptive(int tick,int minimum){
         var valid=rows.stream().filter(x->tick-x.tick<12000).toList();
