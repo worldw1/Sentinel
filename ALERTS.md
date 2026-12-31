@@ -19,3 +19,11 @@ Use `/sentinel alerts all` with a progress, review or admin role. In `/sus gui`,
 The override ends on logout. Use `/sentinel alerts on` to restore role defaults or `/sentinel alerts off` to mute. The bare command toggles mute, so avoid using it as a status check.
 
 > If chat disappears after reconnecting, check the normal role before changing thresholds.
+
+## Trace one player with live PvP chat
+
+With `sentinel.check`, run `/sentinel check Alex livepvp`. Stop early with `/sentinel check Alex stop`.
+
+The private feed runs for 1,800 ticks, about 90 seconds at 20 TPS. Record the action, fast count, ping and any hold reason. The final history can include samples from before the watch.
+
+> A blank feed can mean no confirmed cycles. Check the player's name, visibility and activity before drawing a conclusion.
