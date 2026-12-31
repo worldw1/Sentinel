@@ -1,12 +1,24 @@
-# Sentinel 2.2.2 · Paper 1.21.11
+# Sentinel 2.2.3 · Paper 1.21.11
 
 ## Network access and combat investigations by worldw1
 
-[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.2.2/Sentinel-2.2.2.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.2.2/Sentinel-2.2.2-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.2.2.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.2.2.pdf)
+[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.2.3/Sentinel-2.2.3.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.2.3/Sentinel-2.2.3-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.2.3.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.2.3.pdf)
 
 These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
 
-## What's new in 2.2.2
+## What's new in 2.2.3
+
+Sentinel 2.2.3 by worldw1 for Paper 1.21.11
+
+- AnchorToCrystalPhasePair and CrystalToAnchorPhasePair start in Shadow Mode. They compare time to the next placement and time to finish with a confirmed crystal hit or anchor trigger.
+- Reject reversed anchor timestamps and ignore cover outside the anchor cycle. Include whole cycles near 50 ms multiples in timing holds.
+- Run `/sentinel check Alex handoff` for transitions near both medians after six samples. Run `/sentinel check Alex totalgrid` for cycles within 1.5 ms of a tick boundary. Both observe for 90 seconds at 20 TPS.
+- In `/sus gui`, combine unassigned-only with multiple reviews and anchor or crystal evidence. Reviews can involve different checks.
+- Account comparisons report consecutive shared UTC days on one network. Shared connections cannot prove identity.
+- VPN reports distinguish custom and feed matches. At least half the addresses in each IP family of each list must overlap the other list. Major legitimate changes may require a new packaged snapshot.
+- No new movement, refill or punishment rules. These observations cannot identify an installed client. Live combined-plugin testing remains outstanding.
+
+## Previous changes in 2.2.2
 
 Sentinel 2.2.2 by worldw1 for Paper 1.21.11
 
@@ -411,9 +423,9 @@ One eligible cycle per server tick is scored. Health checks apply at placement, 
 
 [Latest JAR and IntelliJ ZIP](https://github.com/worldw1/Sentinel/releases/latest) · [Interactive guide](https://worldw1.github.io/Sentinel/)
 
-## Sentinel 2.2.2 by worldw1
+## Sentinel 2.2.3 by worldw1
 
-[Staff handbook](worldw1-Sentinel-Staff-2.2.2.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.2.2.pdf)
+[Staff handbook](worldw1-Sentinel-Staff-2.2.3.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.2.3.pdf)
 
 The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
 
@@ -421,7 +433,7 @@ The new combat and collision diagnostics have not been validated in live gamepla
 
 [Mechanics and module coverage](COVERAGE.md) · [Published builds](https://github.com/worldw1/Sentinel/releases)
 
-Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.2.2 PDFs below. Older automatic ban instructions no longer apply.
+Back up the server and counts.yml. Test on staging with Paper 1.21.11 and Java 21. Stop Paper, replace the 1.x JAR manually and restart. The updater intentionally stays within its major version. **CombinedMacro now requests review only. The old auto-tempban setting is ignored.** Existing bans remain until expiry or manual reversal. Use the 2.2.3 PDFs below. Older automatic ban instructions no longer apply.
 
 ### 2.1 diagnostic workflow
 
@@ -463,7 +475,7 @@ L1 means observe. L2 means two recent review families. L3 adds multiple PvP enco
 
 ## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-2.2.2.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.2.2.pdf)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.2.3.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.2.3.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -511,8 +523,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.2.2.pdf) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.2.2.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.2.3.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.2.3.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
@@ -638,14 +650,14 @@ Test with a volunteer in survival on Paper 1.21.11. First confirm passive mode n
 ## Install or upgrade from standalone 1.x
 
 1. Stop Paper and back up the plugins directory. Move every previous Sentinel JAR outside plugins. Keep the standalone 1.x plugins/Sentinel folder to preserve counts, roles and webhook settings. For the older TotemGuard-based fork, move its data folder aside instead.
-2. Put only Sentinel-2.2.2.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
+2. Put only Sentinel-2.2.3.jar in plugins. No client mod is needed. Start Paper and run `/sentinel setup` as an operator. New settings are added to config.yml. Check the console for errors.
 3. Try `/sentinel stats Alex` with an online player. Counts use UUIDs and save every five seconds and on clean shutdown. Back up counts.yml before downgrading.
 
 ## Open the source in IntelliJ IDEA
 
-1. Download the IntelliJ project ZIP (Sentinel-2.2.2-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.2.2** folder containing settings.gradle and build.gradle.
+1. Download the IntelliJ project ZIP (Sentinel-2.2.3-source.zip) and extract it. Use **File → Open** and select the extracted **Sentinel-2.2.3** folder containing settings.gradle and build.gradle.
 2. Select JDK 21 for both the project SDK and Gradle JVM. Use the included Gradle wrapper. Allow network access for the first dependency sync.
-3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.2.2.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
+3. Run the Gradle **build** task or use `sh gradlew clean build` on macOS/Linux and `gradlew.bat clean build` on Windows. The server plugin is build/libs/Sentinel-2.2.3.jar. The project contains sources and tests, not server worlds, webhook credentials or IntelliJ machine settings.
 
 ## 1.4.0 · Accuracy and staff review
 
