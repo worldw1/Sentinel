@@ -27,3 +27,11 @@ Run `/sentinel compatibility` after a full restart. Record plugin versions and w
 Leave movement enforcement with Grim and refill analysis with TotemGuard. Verify that the relevant integration is detected before interpreting missing Sentinel samples. Review one event across plugins using its timestamp.
 
 > Two messages about the same action can describe the same evidence. Count the exchange once in a staff report.
+
+## Connect and test a private Discord webhook
+
+Save the URL as a single line in `plugins/Sentinel/webhook.txt` or set `SENTINEL_WEBHOOK` and restart. The environment variable takes precedence.
+
+Use `/sentinel reload` after editing the file and `/sentinel test` to send a test. Confirm actual receipt in the private channel. If necessary inspect console errors after redacting sensitive values.
+
+> If the webhook is exposed, rotate it in Discord and replace the active secret. Never post the URL in chat or a GitHub issue.
