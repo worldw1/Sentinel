@@ -356,6 +356,15 @@ public class CounterTest {
         for(int tick=20;tick<26;tick++) assert !punches.punch(other,tick);
         assert !punches.punch(other,39); assert !punches.punch(other,40); 
         Anchor a = new Anchor(p,100,false,false);
+        Trend rapid=new Trend();
+        for(int i=0;i<10;i++)rapid.add(0,600,0,true);
+        assert !rapid.recent(0).rapid();
+        for(int i=1;i<10;i++)rapid.add(i,600,0,i<=7);
+        assert rapid.recent(9).equals(new Trend.Recent(8,10));
+        assert rapid.recent(9).rapid()&&!rapid.recent(600).rapid();
+        rapid.add(10,600,0,false);assert !rapid.recent(10).rapid();
+        assert a.interact(p,false,0)==a;
+        assert a.interact(p,true,0).interact(p,true,1).interact(p,true,4).explosion(101)==Kind.ANCHOR2TICK;
         assert a.interact(other,true,0)==null;
         assert a.interact(p,false,1)==null;
         assert a.interact(p,true,0,101).interact(p,false,1,102).chargedAt()==101;
