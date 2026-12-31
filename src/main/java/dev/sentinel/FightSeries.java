@@ -54,6 +54,18 @@ final class FightSeries {
         if(samples.isEmpty())return "";
         var values=samples.stream().mapToLong(Point::us).sorted().toArray();
         int n=values.length;
+        if(mode.equals("handoff")||mode.equals("totalgrid")){
+            if(samples.stream().anyMatch(p->p.firstUs<0))return "";
+            if(mode.equals("totalgrid")){
+                long count=samples.stream().filter(p->nearTick(p.firstUs+p.us)).count();
+                return count+"/"+n+" complete cycles near tick boundaries"+(n<6?" • small sample":"");
+            }
+            if(n<6)return "Need 6 transitions • "+n+" collected";
+            long[] first=samples.stream().mapToLong(Point::firstUs).sorted().toArray();
+            double before=median(first),after=median(values);
+            long joint=samples.stream().filter(p->Math.abs(p.firstUs-before)<=500&&Math.abs(p.us-after)<=500).count();
+            return String.format(Locale.ROOT,"Switch %.2fms • finish %.2fms • %d/%d near both medians (±0.5ms)",before/1000,after/1000,joint,n);
+        }
         if(mode.equals("cyclecost")||mode.equals("phasegrid")){
             if(samples.stream().anyMatch(p->p.firstUs<0))return "";
             if(mode.equals("phasegrid")){
@@ -123,7 +135,7 @@ final class FightSeries {
             (values[(n-1)/2]+values[n/2])/2000.0,values[(n-1)/4]/1000.0,values[3*(n-1)/4]/1000.0,n<10?" • small sample":"");
     }
     private static double median(long[] sorted){return (sorted[(sorted.length-1)/2]+sorted[sorted.length/2])/2.0;}
-    private static boolean alignedPoint(Point p){return nearTick(p.us)||p.firstUs>=0&&nearTick(p.firstUs);}
+    private static boolean alignedPoint(Point p){return nearTick(p.us)||p.firstUs>=0&&(nearTick(p.firstUs)||nearTick(p.firstUs+p.us));}
     private static boolean nearTick(long us){
         long remainder=us%50000;
         return remainder<=1500||remainder>=48500;
