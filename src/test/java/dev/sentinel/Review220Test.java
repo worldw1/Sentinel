@@ -5,6 +5,18 @@ import java.net.*;
 
 final class Review220Test {
     static void run(){
+        var baseRanges=new NetworkPolicy.Ranges(List.of("192.0.2.0/24","2001:db8::/32"));
+        var partial=new NetworkPolicy.Ranges(List.of("192.0.2.0/26","192.0.2.128/26","2001:db8::/33"));
+        assert partial.retainsHalf(baseRanges)&&partial.overlap(baseRanges,false).intValue()==128;
+        assert baseRanges.overlap(partial,false).intValue()==128;
+        assert !new NetworkPolicy.Ranges(List.of("192.0.2.0/24","2001:db9::/32")).retainsHalf(baseRanges);
+        var phases=new FightSeries();
+        for(int i=0;i<6;i++)phases.add(new FightSeries.Point(i,1,"pair",12000+i,23000-i));
+        assert phases.audit(6,100,"cyclecost").contains("6/6");
+        assert phases.audit(6,100,"phasegrid").contains("first 0/6");
+        for(int i=6;i<9;i++)phases.add(new FightSeries.Point(i,2,"pair",50000,13000));
+        assert phases.aligned(9);
+        assert LinkHistory.compare(List.of("a 86400000"),List.of("a 172800000"),0,1).latestDay()==-1;
         var runs=new FightSeries();
         for(int i=0;i<10;i++)runs.add(new FightSeries.Point(i,i<7?1:2,i==7?"other":"same",11200));
         assert runs.audit(10,100,"runs").contains("7 actions");
@@ -13,7 +25,7 @@ final class Review220Test {
         for(int i=0;i<10;i++)boundary.add(new FightSeries.Point(i,i<7?1:2,"same",11200));
         assert boundary.report(10,100,10,90,500).streak()==3;
         var rows=List.of("token 172800000 1 2","token 172800000 1 2","bad x");
-        assert LinkHistory.compare(rows,rows,0,2).equals(new LinkHistory.Comparison(1,2,1));
+        assert LinkHistory.compare(rows,rows,0,2).equals(new LinkHistory.Comparison(1,2,1,2));
         try{
             new NetworkPolicy.Ranges(List.of("::ffff:c000:201/24"));
             throw new AssertionError("Mapped IPv4 accepted");
