@@ -19,3 +19,11 @@ Run `/sus why Alex` or shift-left-click the entry. Compare the qualifying bursts
 By default a review or three separate progress bursts can qualify. Nearby events within five seconds count together. Higher priority requires multiple qualifying groups across separate bursts.
 
 > Three lines from one exchange can produce just one queue burst. The full flag log still has the individual events.
+
+## Combine filters for unassigned cases
+
+Select the top name tag for unassigned players. Use the hopper to choose multiple reviews with anchor evidence or crystal evidence.
+
+Use the spyglass for the combat group and the clock for priority or newest first. Right-click the hopper to go backwards. Clear incompatible assignment filters if the grid empties.
+
+> Multiple reviews with anchor evidence can include reviews from other checks. Read the individual rules before writing a report.
