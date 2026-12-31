@@ -17,6 +17,16 @@ final class Review220Test {
         for(int i=6;i<9;i++)phases.add(new FightSeries.Point(i,2,"pair",50000,13000));
         assert phases.aligned(9);
         assert LinkHistory.compare(List.of("a 86400000"),List.of("a 172800000"),0,1).latestDay()==-1;
+        var mixed=List.of("x 86400000","y 172800000","x 345600000");
+        assert LinkHistory.compare(mixed,mixed,0,1).consecutiveDays()==1;
+        var cycles=new FightSeries();
+        for(int i=0;i<6;i++)cycles.add(new FightSeries.Point(i,1,"switch",30000+i,20000-i));
+        assert cycles.audit(6,100,"totalgrid").contains("6/6");
+        assert cycles.audit(6,100,"handoff").contains("6/6");
+        assert cycles.aligned(6);
+        assert cycles.audit(6,5,"handoff").contains("Need 6");
+        var changed=new NetworkPolicy.Ranges(List.of("192.0.2.0/25","198.51.100.0/24","2001:db8::/32"));
+        assert changed.retainsHalf(baseRanges)&&!baseRanges.retainsHalf(changed);
         var runs=new FightSeries();
         for(int i=0;i<10;i++)runs.add(new FightSeries.Point(i,i<7?1:2,i==7?"other":"same",11200));
         assert runs.audit(10,100,"runs").contains("7 actions");
@@ -25,7 +35,7 @@ final class Review220Test {
         for(int i=0;i<10;i++)boundary.add(new FightSeries.Point(i,i<7?1:2,"same",11200));
         assert boundary.report(10,100,10,90,500).streak()==3;
         var rows=List.of("token 172800000 1 2","token 172800000 1 2","bad x");
-        assert LinkHistory.compare(rows,rows,0,2).equals(new LinkHistory.Comparison(1,2,1,2));
+        assert LinkHistory.compare(rows,rows,0,2).equals(new LinkHistory.Comparison(1,2,1,2,2));
         try{
             new NetworkPolicy.Ranges(List.of("::ffff:c000:201/24"));
             throw new AssertionError("Mapped IPv4 accepted");
