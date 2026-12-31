@@ -121,6 +121,7 @@ final class Panel implements Listener {
                 default -> true;
             }).toList());
         if(v.newest)list.sort(Comparator.comparingLong(Suspects.Entry::latest).reversed());
+        button(v,5,Material.BELL,"Staff alerts",app.alertStatus(staff)+" | Left click for status | Right click for all","alerts");
         button(v,3,Material.NAME_TAG,v.unassignedOnly?"Unassigned only":"Any assignment","Click to combine with evidence and queue filters","assignments");
         button(v,2,Material.SPYGLASS,"Evidence • "+FAMILIES.get(v.family),"Cycle combat groups | Combines with the hopper filter","groups");
         button(v,6,Material.PAPER,"Admission criteria",app.staffWatch.window()+" | Separate bursts contribute one group each | Shift left click to explain a player | Shift right click to claim or release","criteria");
@@ -150,6 +151,7 @@ final class Panel implements Listener {
     private void clickSus(Player staff,View v,int slot,boolean right,boolean shift){
         if(!app.staffWatch.access(staff)){staff.closeInventory();return;}
         if(slot==6)return;
+        if(slot==5){staff.performCommand("sentinel:sentinel alerts "+(right?"all":"status"));drawSus(staff,v);return;}
         if(slot==3){v.unassignedOnly=!v.unassignedOnly;v.page=0;drawSus(staff,v);return;}
         if(slot==2){v.family=Math.floorMod(v.family+(right?-1:1),FAMILIES.size());v.page=0;drawSus(staff,v);return;}
         if(slot==0||slot==1){
@@ -288,8 +290,8 @@ final class Panel implements Listener {
             }
             button(v,49,Material.BARRIER,"Stop observation","End current sample","check "+name+" stop");
         }else if(tab==108){
-            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing","Same-action runs","Fight balance","Cycle totals","Phase tick alignment","Anchor and crystal switches","Full cycle alignment"};
-            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights","Adjacent timings within 0.5 ms","Share from the largest fight","Combined median and matches within 0.5 ms","Check both stages against 50 ms ticks","Compare switch and finish medians","Complete cycles near server ticks"};
+            String[] labels={"Tick alignment","Independent fights","Timing spread","Quality holds","Paired phases","Median drift","Tick spacing","Same-action runs","Fight balance","Cycle totals","Phase tick alignment","Anchor and crystal switches","Full cycle alignment","Live PvP chat"};
+            String[] tips={"Share near 50ms tick boundaries","Count fights with repeated samples","Median and middle half of timings","Reasons timing was excluded","Two stages of confirmed cycles","Early and late timing medians","Repeated action gaps within fights","Adjacent timings within 0.5 ms","Share from the largest fight","Combined median and matches within 0.5 ms","Check both stages against 50 ms ticks","Compare switch and finish medians","Complete cycles near server ticks","Confirmed anchors, crystals and rapid holds"};
             for(int i=0;i<FightReview.AUDITS.size();i++)
                 button(v,i<7?19+i:28+i-7,Material.SPYGLASS,labels[i],tips[i]+" | 90 seconds at 20 TPS","check "+name+" "+FightReview.AUDITS.get(i));
             button(v,49,Material.BARRIER,"Stop sample","End observation","check "+name+" stop");
