@@ -45,6 +45,26 @@ final class NetworkPolicy {
                 total=total.add(entry.getValue().subtract(entry.getKey()).add(BigInteger.ONE));
             return total;
         }
+        BigInteger overlap(Ranges other,boolean six){
+            var reference=six?other.v6:other.v4;
+            BigInteger sum=BigInteger.ZERO;
+            for(var entry:(six?v6:v4).entrySet()){
+                var lo=entry.getKey();
+                var hi=entry.getValue();
+                var current=reference.floorEntry(lo);
+                if(current==null||current.getValue().compareTo(lo)<0)current=reference.ceilingEntry(lo);
+                while(current!=null&&current.getKey().compareTo(hi)<=0){
+                    sum=sum.add(hi.min(current.getValue()).subtract(lo.max(current.getKey())).add(BigInteger.ONE));
+                    current=reference.higherEntry(current.getKey());
+                }
+            }
+            return sum;
+        }
+        boolean retainsHalf(Ranges baseline){
+            for(boolean six:new boolean[]{false,true})
+                if(overlap(baseline,six).shiftLeft(1).compareTo(baseline.covered(six))<0)return false;
+            return true;
+        }
         boolean similarSize(Ranges reference){
             for(boolean six:new boolean[]{false,true}){
                 BigInteger count=covered(six),baseline=reference.covered(six);
