@@ -27,3 +27,11 @@ With `sentinel.check`, run `/sentinel check Alex livepvp`. Stop early with `/sen
 The private feed runs for 1,800 ticks, about 90 seconds at 20 TPS. Record the action, fast count, ping and any hold reason. The final history can include samples from before the watch.
 
 > A blank feed can mean no confirmed cycles. Check the player's name, visibility and activity before drawing a conclusion.
+
+## Compare missing chat with the flag log
+
+Run `/flags newest Alex` with `sentinel.flags`, a review role or admin access. To look further back use `/flags all Alex 2`.
+
+Newest displays up to eight recent rows. The multiplier is a count across the selected history. Compare UTC timestamps, player, rule and event type to avoid counting the same row twice.
+
+> A stored progress row and a quiet review-only account are consistent with normal routing.
