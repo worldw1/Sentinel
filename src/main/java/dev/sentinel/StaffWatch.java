@@ -96,6 +96,7 @@ final class StaffWatch implements Listener {
         if(p==null||!visible(s,p.getUniqueId())){s.sendMessage("Choose a visible online player.");return;}
         if(!canLink(p)){s.sendMessage("No public client address. Verify forwarding.");return;}
         var ip=p.getAddress().getAddress();var g=gate;
+        s.sendMessage("VPN sources • packaged "+bundled.contains(ip)+" • active "+g.bundled().contains(ip)+" • custom "+g.extra().contains(ip)+" • address exception "+g.allow().contains(ip));
         s.sendMessage(p.getName()+" • "+(g.extra().contains(ip)?"custom range":g.bundled().contains(ip)?"listed VPN":"unlisted network")+
             " • current login policy "+reason(p)+" • "+freshness());
     }
@@ -242,7 +243,7 @@ final class StaffWatch implements Listener {
             long now=System.currentTimeMillis();
             if(now-app.data.getLong(p.getUniqueId()+".watchPing")<15000)return;
             app.data.set(p.getUniqueId()+".watchPing",now);app.dirty=true;
-            for(Player viewer:Bukkit.getOnlinePlayers())if(access(viewer)&&viewer.canSee(p)&&!app.muted.contains(viewer.getUniqueId())&&!app.allowed(viewer,"progress")&&!(type.equals("review")&&app.allowed(viewer,"review")))
+            for(Player viewer:Bukkit.getOnlinePlayers())if(access(viewer)&&viewer.canSee(p)&&!app.muted.contains(viewer.getUniqueId())&&!app.progressChat(viewer)&&!(type.equals("review")&&app.allowed(viewer,"review")))
                 viewer.sendMessage("Sentinel • watched • "+p.getName()+" • "+rule);
         }
     }
@@ -278,12 +279,10 @@ final class StaffWatch implements Listener {
         List<String> matches=new ArrayList<>();
         for(String id:sec.getKeys(false)){
             if(id.equals(target)||!visible(s,UUID.fromString(id)))continue;
-            long count=NetworkPolicy.shared(networks,sec.getStringList(id+".links"));
-            if(count>0){
-                long seen=sec.getStringList(id+".links").stream().filter(x->NetworkPolicy.shared(networks,List.of(x))>0)
-                    .mapToLong(x->Long.parseLong(x.split(" ")[1])).max().orElse(0);
-                int common=LinkHistory.sharedDays(networks,sec.getStringList(id+".links"),System.currentTimeMillis()-retention);
-                matches.add(sec.getString(id+".name")+" ("+count+" network(s), "+common+" shared UTC days, last seen "+Instant.ofEpochMilli(seen).toString().substring(0,10)+")");
+            var comparison=LinkHistory.compare(networks,sec.getStringList(id+".links"),System.currentTimeMillis()-retention,1);
+            if(comparison.networks()>0){
+                String day=comparison.latestDay()<0?"no shared date":"last shared "+java.time.LocalDate.ofEpochDay(comparison.latestDay());
+                matches.add(sec.getString(id+".name")+" ("+comparison.networks()+" network(s), "+comparison.dates()+" shared UTC days, "+day+")");
             }
         }
         s.sendMessage("Sentinel • "+args[1]+" • "+matches.size()+" possible links • shared network counts • last "+retention/86400000+" days");
