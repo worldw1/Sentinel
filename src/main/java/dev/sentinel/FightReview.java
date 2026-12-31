@@ -18,7 +18,7 @@ final class FightReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Watch> watches=new HashMap<>();
-    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance");
+    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance","cyclecost","phasegrid");
     private static final class Network {
         final Map<String,Integer> reasons=new TreeMap<>();
         final Deque<String> sequence=new ArrayDeque<>();
@@ -120,7 +120,12 @@ final class FightReview implements Listener {
     void placement(Player p,UUID id,org.bukkit.Location position,long at){
         State s=recent(p);if(s==null||!healthy(p))return;
         if(s.places.size()>=32)s.places.remove(s.places.keySet().iterator().next());
-        s.places.put(id,new Cycle(at,s.blast,s.obsidian!=null&&position.getBlock().getRelative(0,-1,0).getLocation().equals(s.obsidian)?s.obsTime:0,position.getBlock().getLocation()));
+        long baseTime=0;
+        if(s.obsidian!=null&&position.getBlock().getRelative(0,-1,0).getLocation().equals(s.obsidian)){
+            if(at>=s.obsTime&&at-s.obsTime<=2_000_000_000L)baseTime=s.obsTime;
+            s.obsidian=null;
+        }
+        s.places.put(id,new Cycle(at,s.blast,baseTime,position.getBlock().getLocation()));
         if(s.base!=null&&s.base.equals(position.getBlock().getLocation()))add(s,"CrystalReplace","same base",at-s.blast);
         if(s.base!=null&&s.base.equals(position.getBlock().getLocation()))add(s,"CrystalReplaceB",band(p),at-s.blast);
         if(s.change!=0)add(s,"CrystalTargetSync","target to placement",at-s.change);
@@ -190,6 +195,7 @@ final class FightReview implements Listener {
             add(s,"CrystalPredictC","after "+s.previous,elapsed);
             if(cycle.previous!=0&&cycle.previous==s.blast&&cycle.at>=cycle.previous)
                 add(s,"CrystalChainC","replace "+Math.round((cycle.at-cycle.previous)/5e6)*5+"ms",now-cycle.previous);
+            if(cycle.obsidian!=0)pair(s,"CrystalBasePhasePair","base / place / hit",cycle.at-cycle.obsidian,elapsed);
             if(cycle.obsidian!=0)add(s,"AutoObsidianC","attack "+Math.round(elapsed/5e6)*5+"ms",cycle.at-cycle.obsidian);
             add(s,"CrystalPredictionB","attack slot "+p.getInventory().getHeldItemSlot(),elapsed);
             if(cycle.obsidian!=0)add(s,"AutoObsidianB","base-place-blast",now-cycle.obsidian);
@@ -517,7 +523,7 @@ final class FightReview implements Listener {
                 int now=Bukkit.getCurrentTick();List<String> audit=new ArrayList<>();
                 if(s!=null)s.series.forEach((key,series)->{
                     if(!enabled(key))return;
-                    if(mode.equals("phasepairs")?!key.endsWith("PhasePair"):!Set.of("CrystalAdaptive","AnchorAdaptive","SafeAnchorSequence").contains(key))return;
+                    if(Set.of("phasepairs","cyclecost","phasegrid").contains(mode)?!key.endsWith("PhasePair"):!Set.of("CrystalAdaptive","AnchorAdaptive","SafeAnchorSequence").contains(key))return;
                     String line=series.audit(now,now-w.start+1,mode);
                     if(!line.isEmpty())audit.add(key+" • "+line);
                 });
