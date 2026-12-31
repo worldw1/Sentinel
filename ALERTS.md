@@ -35,3 +35,11 @@ Run `/flags newest Alex` with `sentinel.flags`, a review role or admin access. T
 Newest displays up to eight recent rows. The multiplier is a count across the selected history. Compare UTC timestamps, player, rule and event type to avoid counting the same row twice.
 
 > A stored progress row and a quiet review-only account are consistent with normal routing.
+
+## Understand held samples and cooldowns
+
+Run `/sentinel check Alex holds` during another exchange. Check `/sentinel network Alex` for connection context.
+
+A hold excludes unreliable evidence. A cooldown limits repeated notifications. Independent fight rules have separate timers. The default analysis cooldown is 60 seconds. Some detectors have their own limits.
+
+> An action visible in the private feed can be excluded from scoring. Record the reason alongside its timing.
