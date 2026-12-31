@@ -43,3 +43,11 @@ With moderator access use `/sus watch Alex`. Review `/sus history Alex` and `/se
 Separate changes in latency, opponents and server conditions from changes in player behavior. A watch tracks an investigation and should have a named owner and a reason.
 
 > Write down what would close the review before adding someone to the watchlist.
+
+## Preserve an event timeline
+
+Run `/sentinel replay Alex 30` soon after the alert. For more context try 60 or 120 seconds. Use `/sentinel evidence Alex export` with moderator access for the saved evidence.
+
+Read events in order and confirm the target. The timeline has a capacity limit. Note the first and last available events so others can see whether an exchange is incomplete.
+
+> If a hit appears without a placement at the beginning of a replay, try a wider window before describing the sequence.
