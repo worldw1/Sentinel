@@ -59,3 +59,11 @@ Run `/sentinel check Alex handoff` while both types of action occur. Read each d
 After six samples the report compares switch and finish intervals with their respective medians. A joint match is within 0.5 ms of both. Look at the count and check whether the exchange repeats in another fight.
 
 > A quick switch and a variable finish suggest a different pattern from two tightly repeated intervals.
+
+## Recognize timing imposed by server ticks
+
+Run `/sentinel check Alex phasegrid` and then `/sentinel check Alex totalgrid` on comparable exchanges.
+
+The first checks each phase. The second checks complete cycles within 1.5 ms of a 50 ms multiple. High alignment can cause Sentinel to hold a timing review.
+
+> 20 ms plus 30 ms gives a 50 ms total. Checking only the separate phases would miss this alignment.
