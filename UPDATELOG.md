@@ -1,3 +1,15 @@
+## 2.2.1
+
+Sentinel 2.2.1 by worldw1 for Paper 1.21.11
+
+- Timing streaks reset at fight boundaries. Earlier fights still contribute independent evidence.
+- Use /sentinel check Alex runs for adjacent same-action timings within 0.5 ms in one fight. Each pair compares with the previous action, so a run can drift.
+- Use /sentinel check Alex balance to see how much of the sample came from one fight. Both checks are passive and last 90 seconds at 20 TPS.
+- In /sus gui cycle the hopper to find multiple review bursts or a single evidence group.
+- Account comparisons merge duplicate network records and explain matches without shared dates. Shared connections cannot prove identity.
+- VPN updates require at least 1,000 distinct non-overlapping IPv4 ranges and 100 IPv6 ranges after merging. Use native IPv4 CIDRs in custom lists. IPv4-mapped IPv6 ranges are rejected.
+- No new movement, refill or punishment rules. Live combined-plugin testing is outstanding.
+
 ## 2.2.0
 
 Combat evidence and staff review by worldw1 for Paper 1.21.11 and Java 21.
