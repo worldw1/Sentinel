@@ -19,3 +19,11 @@ Use `/sentinel anchor Alex history` while Alex is online. Inspect placement to c
 History retains up to 50 confirmed cycles, including excluded ones. The same player must own the sequence. A matching explosion must follow the trigger in the same tick.
 
 > If two teammates placed and triggered one anchor, avoid assigning the full cycle to either player.
+
+## Interpret safe anchor cover evidence
+
+Read the cover material in anchor history and compare the protected cycles with all confirmed cycles.
+
+Quick adjacent cover is recorded separately. A block placed outside the action window or removed before the trigger can leave no cover sample. The label describes block placement, not guaranteed protection.
+
+> Compare like sequences. Mixing ordinary anchors with covered anchors can hide differences in timing.
