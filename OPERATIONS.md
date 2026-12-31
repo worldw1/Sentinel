@@ -19,3 +19,11 @@ Test a non-operator account. Grant `sentinel.sus` for the queue, `sentinel.flags
 The default chat roles are `sentinel.progress` and `sentinel.review`. Network lookups require `sentinel.alt` or administrator access. Keep `sentinel.check.weakness` separate because the active test changes gameplay.
 
 > A log reader can inspect stored rows without receiving every progress message. Test the actual role after reconnecting.
+
+## Check Grim and TotemGuard integration
+
+Run `/sentinel compatibility` after a full restart. Record plugin versions and which listeners are active.
+
+Leave movement enforcement with Grim and refill analysis with TotemGuard. Verify that the relevant integration is detected before interpreting missing Sentinel samples. Review one event across plugins using its timestamp.
+
+> Two messages about the same action can describe the same evidence. Count the exchange once in a staff report.
