@@ -59,3 +59,11 @@ Have an administrator run `/sentinel test` and verify the message in the intende
 A queued test confirms submission only. Review messages have separate Discord settings and rate limits. Routine progress in chat does not guarantee a webhook message.
 
 > If the test arrives but a combat review does not, check combat-specific routing and the Discord cooldown.
+
+## Capture a reproducible missing-alert report
+
+Copy this checklist into a private staff ticket. Use a test alias when sharing outside the team.
+
+**Build and time** — Sentinel version, Paper version and UTC time. **Action** — trigger, placement or hit. **Evidence** — live line, flag row, ping and TPS. **Delivery** — alert status, expected channel and actual result.
+
+> Remove tokens, webhook URLs, network addresses and unrelated player details from screenshots.
