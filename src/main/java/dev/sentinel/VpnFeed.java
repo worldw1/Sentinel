@@ -23,6 +23,8 @@ final class VpnFeed {
         if(v4<1000||v6<100)throw new IllegalArgumentException();
         var candidate=new NetworkPolicy.Ranges(lines);
         try{
+            if(candidate.intervals(false)<1000||candidate.intervals(true)<100)
+                throw new IllegalArgumentException("Too few independent VPN ranges");
             if(!candidate.similarSize(NetworkPolicy.bundled()))throw new IllegalArgumentException("Unexpected address coverage");
         }catch(IOException e){throw new UncheckedIOException(e);}
         return candidate;
