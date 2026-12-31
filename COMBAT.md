@@ -43,3 +43,11 @@ Use `/sentinel combat Alex detail` and compare the event order with the live PvP
 The confirmed path connects a placed crystal to its owner’s direct attack and matching explosion. A missed swing, cancellation or another player breaking the crystal can leave an incomplete cycle.
 
 > A video of rapid swings cannot provide the server's placement-to-hit sample count.
+
+## Read a precision window without overstating certainty
+
+Compare `/sentinel anchor Alex detail` with `/sentinel check Alex spread` in a separate observation.
+
+The default anchor precision window is 0.5 ms wide. It finds a band of elapsed times. The default sample minimum is 20 and the match rate is 85%. The latest cycle also has to fall inside the band.
+
+> 17 of 20 is 85% of samples. It does not mean an 85% probability of cheating.
