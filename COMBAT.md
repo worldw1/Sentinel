@@ -27,3 +27,11 @@ Read the cover material in anchor history and compare the protected cycles with 
 Quick adjacent cover is recorded separately. A block placed outside the action window or removed before the trigger can leave no cover sample. The label describes block placement, not guaranteed protection.
 
 > Compare like sequences. Mixing ordinary anchors with covered anchors can hide differences in timing.
+
+## Calculate rapid action progress
+
+Watch `/sentinel check Alex livepvp`. AnchorRapid uses up to two inclusive ticks. CrystalRapid uses up to 10 ms from placement to hit.
+
+Each check takes the latest ten eligible action ticks within 600 ticks, subject to the analysis window. At least eight must be fast, including the latest. Repeated actions on a tick count once.
+
+> Eight fast, one slow, then one fast gives 9/10. If the latest action is slow the rapid notice waits even when the overall share is high.
