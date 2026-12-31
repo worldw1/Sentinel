@@ -266,6 +266,7 @@ final class StaffWatch implements Listener {
             int minimum=Math.clamp(app.getConfig().getInt("alt.min-shared-days",2),1,90);
             var result=LinkHistory.compare(networks,sec.getStringList(other.getFirst()+".links"),System.currentTimeMillis()-retention,minimum);
             s.sendMessage(args[1]+" / "+args[2]+" • "+result.networks()+" shared networks • "+result.dates()+" common UTC dates");
+            if(result.latestDay()>=0)s.sendMessage("Most recent shared UTC date • "+java.time.LocalDate.ofEpochDay(result.latestDay())+" • same day does not imply simultaneous play.");
             if(result.networks()>0&&result.dates()==0)
                 s.sendMessage("No shared UTC dates on those networks. Consider address reassignment.");
             s.sendMessage(result.repeatedNetworks()+" networks with at least "+minimum+" shared dates each. Shared dates cannot prove simultaneous use or identity.");
