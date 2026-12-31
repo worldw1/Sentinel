@@ -43,3 +43,11 @@ Start with `/sentinel network Alex` and check whether Alex just joined, teleport
 The quality gate checks survival mode, server lag, ping over 180 ms, jitter and recent disruptions. The default grace period is 40 ticks. Identified Bedrock clients are skipped by default.
 
 > After a lag spike, wait for a stable interval and repeat the same observation. Avoid lowering every threshold to recover missing samples.
+
+## Preview VPN policy before enforcing it
+
+In the existing `vpn` section set `audit-only` to `true` for a trial. Reload, then use `/sentinel vpnaudit`, `/sentinel vpncheck Alex` and `/sentinel vpnfeed`.
+
+Check the packaged list, active feed, custom ranges and exceptions. Verify proxy forwarding when no public address appears. A separate connection cap can still apply in audit mode.
+
+> A packaged match and an active miss can reflect a list refresh. Check the current policy line before changing any exception.
