@@ -59,3 +59,11 @@ Run `/sentinel alt Alex` for possible links, then `/sentinel alt Alex Sam` to co
 Look for shared UTC days and the longest consecutive run on one network. A common date only shows both records include that date. Households, campuses and reused addresses can produce links.
 
 > The default retention is 30 days. An empty comparison outside that window cannot establish whether people ever shared a connection.
+
+## Plan updates and recovery
+
+Check `/sentinel updates`. Automatic downloads default to off. To opt in, change `enabled` inside the existing `updates` section and reload. The default interval is 360 minutes.
+
+Use `sentinel updates check` from the server console for a manual check. Plan a restart to apply a staged build. Confirm the loaded version and integrations after restart.
+
+> Before rollback, stop Paper and inspect the update directory for staged replacements. Restore the matching backed-up JAR and data, then verify startup.
