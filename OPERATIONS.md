@@ -35,3 +35,11 @@ Save the URL as a single line in `plugins/Sentinel/webhook.txt` or set `SENTINEL
 Use `/sentinel reload` after editing the file and `/sentinel test` to send a test. Confirm actual receipt in the private channel. If necessary inspect console errors after redacting sensitive values.
 
 > If the webhook is exposed, rotate it in Discord and replace the active secret. Never post the URL in chat or a GitHub issue.
+
+## Diagnose connection quality holds
+
+Start with `/sentinel network Alex` and check whether Alex just joined, teleported, changed modes or was frozen by staff.
+
+The quality gate checks survival mode, server lag, ping over 180 ms, jitter and recent disruptions. The default grace period is 40 ticks. Identified Bedrock clients are skipped by default.
+
+> After a lag spike, wait for a stable interval and repeat the same observation. Avoid lowering every threshold to recover missing samples.
