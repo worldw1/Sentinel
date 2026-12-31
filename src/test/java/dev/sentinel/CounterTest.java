@@ -142,7 +142,7 @@ public class CounterTest {
             assert log.prune(2009)&&log.save().size()==1;
             System.out.println("VPN, exemptions, network tokens and flag retention passed");
         }catch(java.io.IOException e){throw new AssertionError(e);}
-        assert ShadowRules.NEW.size()==21;
+        assert ShadowRules.NEW.size()==23;
         assert ShadowRules.KEYS.containsAll(ShadowRules.NEW);
         assert ReviewPolicy.noisy(5,5)&&!ReviewPolicy.noisy(4,5)&&!ReviewPolicy.noisy(6,4);
         assert ReviewPolicy.fresh(1,0,1,0);
@@ -162,8 +162,8 @@ public class CounterTest {
         assert longLog.snapshot(61000000000L,120).size()==2;
         assert longLog.empty(121000000000L);
         System.out.println("Shadow Mode 2.0 policy and timeline tests passed");
-        assert ShadowRules.KEYS.size()==36 && ShadowRules.HELP.size()==36;
-        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==36;
+        assert ShadowRules.KEYS.size()==38 && ShadowRules.HELP.size()==38;
+        assert new java.util.HashSet<>(ShadowRules.KEYS).size()==38;
         assert ShadowRules.bar(0,0).equals("no data");
         FightSeries trial=new FightSeries();
         for(int i=1;i<=100;i++){
