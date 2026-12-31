@@ -11,3 +11,11 @@ Run `/sus gui Alex` with queue access. Use `/sentinel sus gui Alex` if the short
 The grid refreshes. Confirm the name before clicking. Left-click opens investigation with check access. Right-click opens history. Use the reset control if an expected entry is missing.
 
 > For someone who logged out, use `/sus all` or `/sus history Alex` instead of searching the online grid.
+
+## Explain queue admission and priority
+
+Run `/sus why Alex` or shift-left-click the entry. Compare the qualifying bursts and evidence groups.
+
+By default a review or three separate progress bursts can qualify. Nearby events within five seconds count together. Higher priority requires multiple qualifying groups across separate bursts.
+
+> Three lines from one exchange can produce just one queue burst. The full flag log still has the individual events.
