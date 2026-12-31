@@ -27,3 +27,11 @@ Select the top name tag for unassigned players. Use the hopper to choose multipl
 Use the spyglass for the combat group and the clock for priority or newest first. Right-click the hopper to go backwards. Clear incompatible assignment filters if the grid empties.
 
 > Multiple reviews with anchor evidence can include reviews from other checks. Read the individual rules before writing a report.
+
+## Coordinate assignments between moderators
+
+Check `/sentinel staff` for active observations. With the appropriate permission, shift-right-click a queue entry to claim or release it.
+
+Tell the next reviewer which player, rule and time window you examined. Release the assignment when another moderator takes over. Avoid starting a second observation before stopping the first.
+
+> A useful handover reads “Alex, 14:06 UTC, crystal placement samples held after teleport. Recheck in the next duel.”
