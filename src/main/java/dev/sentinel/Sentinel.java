@@ -57,6 +57,18 @@ public final class Sentinel extends JavaPlugin implements Listener {
     final StaffWatch staffWatch=new StaffWatch(this);
     final ShadowDesk shadow=new ShadowDesk(this);
     final Set<UUID> muted = new HashSet<>();
+    final Set<UUID> allChat=new HashSet<>();
+    boolean progressChat(Player staff){
+        return allowed(staff,"progress")||allowed(staff,"admin")||
+            (allChat.contains(staff.getUniqueId())&&allowed(staff,"review"));
+    }
+    @EventHandler public void clearChat(org.bukkit.event.player.PlayerQuitEvent event){
+        allChat.remove(event.getPlayer().getUniqueId());
+    }
+    String alertStatus(Player staff){
+        return "Sentinel chat • "+(muted.contains(staff.getUniqueId())?"muted":progressChat(staff)?"progress + reviews":
+            allowed(staff,"review")?"reviews only":"no automatic alerts")+" • /sentinel alerts all | off | status";
+    }
     private File file;
     boolean dirty;
     private double limit;
@@ -192,7 +204,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         if(a.armed())investigation.event(Bukkit.getPlayer(a.owner()),"anchor","confirmed blast "+(Bukkit.getCurrentTick()-a.placed()+1)+"t");
         if(a.armed())sessions.anchor(Bukkit.getPlayer(a.owner()),state.getLocation(),Bukkit.getCurrentTick()-a.placed()+1);
         if(kind!=null)bursts.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1);
-        analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
+        if(a.armed())analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
 
     @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
@@ -276,7 +288,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         String id=p.getUniqueId().toString();
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
-        if(review&&!lower.startsWith("grim"))fights.prior(p);
+
         if(review)precision.existingReview(p,lower);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
@@ -306,7 +318,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         dirty=true;
         for(Player staff:Bukkit.getOnlinePlayers()) {
             boolean manual=detail.contains("Manual");
-            if(!muted.contains(staff.getUniqueId()) && (allowed(staff,"progress") || (review && allowed(staff,"review"))
+            if(staff.canSee(p)&&!muted.contains(staff.getUniqueId()) && (progressChat(staff) || (review && allowed(staff,"review"))
                     || (manual && ((detail.contains("AntiWeakness") && staff.hasPermission("sentinel.check.weakness")) || staff.hasPermission("sentinel.check") || allowed(staff,"admin")))))
                 staff.sendMessage(net.kyori.adventure.text.Component.text("Sentinel » "+line,review?
                     net.kyori.adventure.text.format.NamedTextColor.RED:net.kyori.adventure.text.format.NamedTextColor.AQUA)
@@ -326,6 +338,24 @@ public final class Sentinel extends JavaPlugin implements Listener {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
         if(cmd.getName().equalsIgnoreCase("alts")){staffWatch.allLinks(s,args);return true;}
+        if(cmd.getName().equalsIgnoreCase("sentinel")&&sub.equals("alerts")&&s instanceof Player staff){
+            if(!admin&&!allowed(s,"review")&&!allowed(s,"progress")){
+                s.sendMessage("Requires sentinel.progress, sentinel.review or admin");return true;
+            }
+            UUID id=staff.getUniqueId();
+            String option=args.length==1?"toggle":args[1].toLowerCase(Locale.ROOT);
+            switch(option){
+                case "status" -> {}
+                case "off" -> muted.add(id);
+                case "all" -> {allChat.add(id);muted.remove(id);}
+                case "on" -> {allChat.remove(id);muted.remove(id);}
+                case "toggle" -> {if(!muted.add(id))muted.remove(id);}
+                default -> {s.sendMessage("/sentinel alerts [status|all|on|off]");return true;}
+            }
+            s.sendMessage(alertStatus(staff));
+            s.sendMessage("All lasts until logout. Shadow observations stay silent. /flags newest shows logged alerts.");
+            return true;
+        }
         if(sub.equals("vpnfeed")){staffWatch.feed(s);return true;}
         if(sub.equals("vpnaudit")){staffWatch.vpnAudit(s);return true;}
         if(sub.equals("vpncheck")){staffWatch.vpncheck(s,args);return true;}
@@ -397,11 +427,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
             s.sendMessage(String.format(Locale.ROOT,"TPS %.1f • online %d • Discord %s",Bukkit.getTPS()[0],Bukkit.getOnlinePlayers().size(),discord.ready()?"ready":"off"));
             return true;
         }
-        if(sub.equals("alerts") && s instanceof Player staff) {
-            if(!muted.add(staff.getUniqueId())) muted.remove(staff.getUniqueId());
-            s.sendMessage(muted.contains(staff.getUniqueId())?"Alerts muted":"Alerts enabled");
-            return true;
-        }
+
         if(sub.equals("gui") && s instanceof Player staff) {
             panel.open(staff); return true;
         }
@@ -463,7 +489,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
                     s.sendMessage("/sentinel diagnose • connection • timeline • compare • falsepositive • report • compatibility • checks • totemresult");
                     s.sendMessage("/sentinel top • watchlist • evidence • export • spectate • return • freeze • unfreeze • reset");
                     s.sendMessage("/sentinel investigate <player> • case • verdict");
-                    s.sendMessage("/sentinel gui • alerts • inspect <player> • logs <player>");
+                    s.sendMessage("/sentinel gui • alerts [status|all|on|off] • inspect <player> • logs <player>");
                     s.sendMessage("/sentinel target <check> <number>");
                     s.sendMessage("/sentinel role <progress|review|admin> <add|remove> <permission>");
                     s.sendMessage("Discord "+(discord.ready()?"configured":"off")+" • Save URL in plugins/Sentinel/webhook.txt");

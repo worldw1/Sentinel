@@ -18,7 +18,7 @@ final class FightReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Watch> watches=new HashMap<>();
-    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance","cyclecost","phasegrid","handoff","totalgrid");
+    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance","cyclecost","phasegrid","handoff","totalgrid","livepvp");
     private static final class Network {
         final Map<String,Integer> reasons=new TreeMap<>();
         final Deque<String> sequence=new ArrayDeque<>();
@@ -32,7 +32,7 @@ final class FightReview implements Listener {
         final Map<String,Integer> active=new HashMap<>();
         final List<Candidate> pending=new ArrayList<>();
         int fight,lastCombat,ok,failed,skipped,returnSlot=-1;
-        Integer cooldown;
+        final Map<String,Integer> cooldowns=new HashMap<>();
         long blast,damage,hit,change,move,swap,click,transition,firstSlot,webMove;
         long failedCrystal,failedAnchor;
         String previous="",slots="";
@@ -362,8 +362,14 @@ final class FightReview implements Listener {
         s.active.entrySet().removeIf(e->tick-e.getValue()>=1200||!enabled(e.getKey()));
         return FightSeries.groups(s.active.keySet().stream().map(k->Map.entry(family(k),s.active.get(k))).toList());
     }
-    void prior(Player p){
-        State s=states.get(p.getUniqueId());if(s!=null)s.cooldown=Bukkit.getCurrentTick();
+    void live(Player p,String detail){
+        for(var entry:watches.entrySet()){
+            Watch w=entry.getValue();
+            if(!w.mode.equals("livepvp")||!w.target.equals(p.getUniqueId()))continue;
+            Player staff=Bukkit.getPlayer(entry.getKey());
+            if(staff!=null&&access(staff)&&staff.canSee(p))
+                staff.sendMessage("Sentinel live • "+p.getName()+" • "+detail+" • "+p.getPing()+"ms ping");
+        }
     }
     private final Map<String,long[]> times=new TreeMap<>();
     List<String> costs(){
@@ -386,7 +392,7 @@ final class FightReview implements Listener {
             if(s.pending.isEmpty())continue;
             Player p=Bukkit.getPlayer(entry.getKey());if(p==null)continue;
             if(app.lab.busy||!healthy(p)||app.diagnostics.grouped(entry.getKey())){app.lab.skipped+=s.pending.size();s.skipped+=s.pending.size();s.pending.clear();continue;}
-            int minimum=required(p);String alert=null;
+            int minimum=required(p);List<String> alerts=new ArrayList<>();
             for(var it=s.pending.iterator();it.hasNext();){
                 var c=it.next();if(tick-c.row.tick()<2)break;
                 it.remove();if(!enabled(c.key))continue;
@@ -416,15 +422,18 @@ final class FightReview implements Listener {
                 if(Set.of("CrystalInterrupt","CombatRecovery","AnchorRecovery","CrystalRecovery").contains(c.key))continue;
                 if(!r.qualifies()||series.aligned(tick))continue;
                 s.active.put(c.key,tick);
-                if(alert==null)alert=c.key+" • "+r.display();
+                Integer last=s.cooldowns.get(c.key);
+                if(last==null||tick-last>=app.analysis.cooldown){
+                    s.cooldowns.put(c.key,tick);
+                    alerts.add(c.key+" • "+r.display());
+                }
                 }finally{
                     long elapsed=System.nanoTime()-began;
                     long[] t=times.computeIfAbsent(c.key,k->new long[3]);
                     t[0]++;t[1]+=elapsed;t[2]=Math.max(t[2],elapsed);
                 }
             }
-            if(alert!=null&&(s.cooldown==null||tick-s.cooldown>=app.analysis.cooldown)){
-                s.cooldown=tick;
+            for(String alert:alerts){
                 int count=groups(s,tick);
                 app.notice(p,alert+" • "+app.desk.context(p)+" • skipped "+s.skipped+" • covered "+s.covered+"/"+s.anchors+
                     " • related "+String.join(", ",new TreeSet<>(s.active.keySet()))+" • denied placements "+s.failed+" • "+count+" evidence groups • "+
@@ -525,7 +534,10 @@ final class FightReview implements Listener {
         if(mode.equals("lag"))staff.sendMessage("Current extra sample requirement • "+(required(p)-min));
         if(AUDITS.contains(mode)){
             staff.sendMessage("Hold reasons (ticks) • "+w.network.reasons);
-            if(!mode.equals("holds")){
+            if(mode.equals("livepvp")){
+                app.recorder.show(p,staff);
+                staff.sendMessage("Recent eligible history • "+app.analysis.summary(p.getUniqueId()));
+            }else if(!mode.equals("holds")){
                 int now=Bukkit.getCurrentTick();List<String> audit=new ArrayList<>();
                 if(s!=null)s.series.forEach((key,series)->{
                     if(!enabled(key))return;
