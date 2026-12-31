@@ -11,3 +11,11 @@ Download the JAR and SHA256SUMS from the [2.2.4 release](https://github.com/worl
 Stop Paper, back up the plugin directory and place one Sentinel JAR in `plugins/`. Start Paper and check the loaded version and `/sentinel status`. Keep the previous build outside the plugin directory.
 
 > On macOS, run `shasum -a 256 Sentinel-2.2.4.jar` in the download folder. Compare the complete digest before installing.
+
+## Grant the smallest useful staff role
+
+Test a non-operator account. Grant `sentinel.sus` for the queue, `sentinel.flags` for the log or `sentinel.check` for passive observations as needed.
+
+The default chat roles are `sentinel.progress` and `sentinel.review`. Network lookups require `sentinel.alt` or administrator access. Keep `sentinel.check.weakness` separate because the active test changes gameplay.
+
+> A log reader can inspect stored rows without receiving every progress message. Test the actual role after reconnecting.
