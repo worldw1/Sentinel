@@ -51,3 +51,11 @@ In the existing `vpn` section set `audit-only` to `true` for a trial. Reload, th
 Check the packaged list, active feed, custom ranges and exceptions. Verify proxy forwarding when no public address appears. A separate connection cap can still apply in audit mode.
 
 > A packaged match and an active miss can reflect a list refresh. Check the current policy line before changing any exception.
+
+## Investigate shared accounts without exposing addresses
+
+Run `/sentinel alt Alex` for possible links, then `/sentinel alt Alex Sam` to compare two retained records.
+
+Look for shared UTC days and the longest consecutive run on one network. A common date only shows both records include that date. Households, campuses and reused addresses can produce links.
+
+> The default retention is 30 days. An empty comparison outside that window cannot establish whether people ever shared a connection.
