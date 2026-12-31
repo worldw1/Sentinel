@@ -35,8 +35,10 @@ final class FightSeries {
             if(i-j+1>best){best=i-j+1;lo=sorted.get(j).us;hi=q.us;mode=q.action;}
         }
         Map<Integer,Integer> fights=new HashMap<>(),totals=new HashMap<>();
-        int run=0;double sum=0;
+        int run=0,previousFight=-1;double sum=0;
         for(var r:sample){
+            if(previousFight!=r.fight)run=0;
+            previousFight=r.fight;
             totals.merge(r.fight,1,Integer::sum);sum+=r.us/1000.0;
             if(r.action.equals(mode)&&r.us>=lo&&r.us<=hi){
                 run++;fights.merge(r.fight,1,Integer::sum);
@@ -64,6 +66,25 @@ final class FightSeries {
             double early=median(samples.subList(0,half).stream().mapToLong(Point::us).sorted().toArray());
             double late=median(samples.subList(n-half,n).stream().mapToLong(Point::us).sorted().toArray());
             return String.format(Locale.ROOT,"%d per half • %.2fms → %.2fms • change %+.2fms",half,early/1000,late/1000,(late-early)/1000);
+        }
+        if(mode.equals("runs")){
+            int longest=1,run=1,eligible=0;
+            for(int i=1;i<n;i++){
+                Point a=samples.get(i-1),b=samples.get(i);
+                if(a.fight!=b.fight||!a.action.equals(b.action)){run=1;continue;}
+                eligible++;
+                run=Math.abs(a.us-b.us)<=500?run+1:1;
+                longest=Math.max(longest,run);
+            }
+            return eligible==0?"No consecutive comparable actions":
+                "Longest run "+longest+" actions within 0.5ms of previous • "+eligible+" comparisons";
+        }
+        if(mode.equals("balance")){
+            Map<Integer,Integer> counts=new HashMap<>();
+            for(Point point:samples)counts.merge(point.fight,1,Integer::sum);
+            int largest=Collections.max(counts.values());
+            return largest+"/"+n+" from largest fight • "+counts.size()+" fights"+
+                (largest*4>n*3?" • dominated by one fight":"");
         }
         if(mode.equals("spacing")){
             int same=0,within=0,previous=-1;
