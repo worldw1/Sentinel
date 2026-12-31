@@ -25,7 +25,9 @@ final class VpnFeed {
         try{
             if(candidate.intervals(false)<1000||candidate.intervals(true)<100)
                 throw new IllegalArgumentException("Too few independent VPN ranges");
-            if(!candidate.similarSize(NetworkPolicy.bundled()))throw new IllegalArgumentException("Unexpected address coverage");
+            var baseline=NetworkPolicy.bundled();
+            if(!candidate.retainsHalf(baseline))throw new IllegalArgumentException("VPN list overlap too low");
+            if(!candidate.similarSize(baseline))throw new IllegalArgumentException("Unexpected address coverage");
         }catch(IOException e){throw new UncheckedIOException(e);}
         return candidate;
     }
