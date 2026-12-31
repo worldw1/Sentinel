@@ -51,3 +51,11 @@ Run `/sentinel replay Alex 30` soon after the alert. For more context try 60 or 
 Read events in order and confirm the target. The timeline has a capacity limit. Note the first and last available events so others can see whether an exchange is incomplete.
 
 > If a hit appears without a placement at the beginning of a replay, try a wider window before describing the sequence.
+
+## Check sample balance across fights
+
+Run `/sentinel check Alex fightcheck` and `/sentinel check Alex balance` separately during comparable play.
+
+The first reports fights with three or more samples. The second shows the largest fight's share. If one duel supplies more than 75%, collect another independent exchange.
+
+> Nine of ten samples from one duel can look remarkably consistent. The second duel still has only one sample.
