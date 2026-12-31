@@ -35,3 +35,11 @@ Check `/sentinel staff` for active observations. With the appropriate permission
 Tell the next reviewer which player, rule and time window you examined. Release the assignment when another moderator takes over. Avoid starting a second observation before stopping the first.
 
 > A useful handover reads “Alex, 14:06 UTC, crystal placement samples held after teleport. Recheck in the next duel.”
+
+## Follow a player across sessions
+
+With moderator access use `/sus watch Alex`. Review `/sus history Alex` and `/sentinel compare Alex`. Remove the watch with `/sus unwatch Alex` when finished.
+
+Separate changes in latency, opponents and server conditions from changes in player behavior. A watch tracks an investigation and should have a named owner and a reason.
+
+> Write down what would close the review before adding someone to the watchlist.
