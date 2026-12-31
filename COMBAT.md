@@ -51,3 +51,11 @@ Compare `/sentinel anchor Alex detail` with `/sentinel check Alex spread` in a s
 The default anchor precision window is 0.5 ms wide. It finds a band of elapsed times. The default sample minimum is 20 and the match rate is 85%. The latest cycle also has to fall inside the band.
 
 > 17 of 20 is 85% of samples. It does not mean an 85% probability of cheating.
+
+## Compare anchor-to-crystal and crystal-to-anchor switches
+
+Run `/sentinel check Alex handoff` while both types of action occur. Read each direction independently.
+
+After six samples the report compares switch and finish intervals with their respective medians. A joint match is within 0.5 ms of both. Look at the count and check whether the exchange repeats in another fight.
+
+> A quick switch and a variable finish suggest a different pattern from two tightly repeated intervals.
