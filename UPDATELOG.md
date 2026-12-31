@@ -1,3 +1,15 @@
+## 2.2.2
+
+Sentinel 2.2.2 by worldw1 for Paper 1.21.11
+
+- CrystalBasePhasePair observes fresh obsidian, crystal placement and a confirmed hit in Shadow Mode. Only the first matching placement can use that base event.
+- Hold reviews when at least three samples in the current fight are 90% or more tick-aligned, even if older fights were less aligned.
+- Use `/sentinel check Alex cyclecost` to compare complete cycle totals to their median (six samples minimum). Use `/sentinel check Alex phasegrid` for separate counts near server ticks in each phase. Both are passive for 90 seconds at 20 TPS.
+- In `/sus gui` filter by activity in the last minute or evidence from both crystals and anchors. The compass shows total pages.
+- `/sentinel alt Alex Sam` includes the last shared UTC date. A shared day cannot establish identity or concurrent play.
+- VPN refreshes must retain at least half of the bundled address coverage in each IP family. A legitimate major list change may require updating the packaged snapshot.
+- No new movement, refill or punishment rules. Server observations cannot identify installed clients. Live combined-plugin testing remains outstanding.
+
 ## 2.2.1
 
 Sentinel 2.2.1 by worldw1 for Paper 1.21.11
