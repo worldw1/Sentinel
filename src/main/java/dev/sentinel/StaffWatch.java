@@ -51,7 +51,9 @@ final class StaffWatch implements Listener {
         if(g.exempt().contains(p.getUniqueId()))return "UUID exception";
         if(g.allow().contains(address))return "address exception";
         if(!g.block(p.getUniqueId(),address))return "unlisted";
-        return auditVpn?"would deny • audit only":"deny on reconnect";
+        boolean extra=g.extra().contains(address),feed=g.bundled().contains(address);
+        String origin=extra&&feed?"custom and feed":extra?"custom range":"feed";
+        return origin+" • "+(auditVpn?"would deny • audit only":"deny on reconnect");
     }
     void vpnAudit(CommandSender staff){
         if(!networkAccess(staff)){staff.sendMessage("Requires sentinel.alt");return;}
@@ -266,6 +268,7 @@ final class StaffWatch implements Listener {
             int minimum=Math.clamp(app.getConfig().getInt("alt.min-shared-days",2),1,90);
             var result=LinkHistory.compare(networks,sec.getStringList(other.getFirst()+".links"),System.currentTimeMillis()-retention,minimum);
             s.sendMessage(args[1]+" / "+args[2]+" • "+result.networks()+" shared networks • "+result.dates()+" common UTC dates");
+            if(result.consecutiveDays()>1)s.sendMessage("Longest shared run on one network • "+result.consecutiveDays()+" consecutive UTC days. Shared homes and public networks can match.");
             if(result.latestDay()>=0)s.sendMessage("Most recent shared UTC date • "+java.time.LocalDate.ofEpochDay(result.latestDay())+" • same day does not imply simultaneous play.");
             if(result.networks()>0&&result.dates()==0)
                 s.sendMessage("No shared UTC dates on those networks. Consider address reassignment.");
