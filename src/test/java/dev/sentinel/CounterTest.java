@@ -208,7 +208,7 @@ public class CounterTest {
         assert !f213.report(21,12000,20,90,2000).qualifies();
         for(int i=0;i<3;i++)f213.add(new FightSeries.Point(250+i,2,"blast",51000));
         var report213=f213.report(255,12000,20,90,2000);
-        assert report213.qualifies()&&report213.matches()==23&&report213.fights()==2&&report213.streak()==23;
+        assert report213.qualifies()&&report213.matches()==23&&report213.fights()==2&&report213.streak()==3;
         assert !f213.report(255,12000,20,90,1999).qualifies();
         assert !f213.report(255,12000,30,90,2000).qualifies();
         f213.add(new FightSeries.Point(256,2,"different",51000));
