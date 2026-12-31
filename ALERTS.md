@@ -51,3 +51,11 @@ Open `/sentinel shadow dashboard` and look up `/sentinel shadow history Alex` wi
 Silent rules collect cases without sending ordinary review messages. Check the exact rule and its configured mode before investigating Discord delivery. Leave new checks silent while calibrating.
 
 > A saved shadow case and an empty public alert log can both be correct.
+
+## Separate Discord delivery from in-game routing
+
+Have an administrator run `/sentinel test` and verify the message in the intended private channel.
+
+A queued test confirms submission only. Review messages have separate Discord settings and rate limits. Routine progress in chat does not guarantee a webhook message.
+
+> If the test arrives but a combat review does not, check combat-specific routing and the Discord cooldown.
