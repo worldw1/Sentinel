@@ -5,6 +5,19 @@ import java.net.*;
 
 final class Review220Test {
     static void run(){
+        var runs=new FightSeries();
+        for(int i=0;i<10;i++)runs.add(new FightSeries.Point(i,i<7?1:2,i==7?"other":"same",11200));
+        assert runs.audit(10,100,"runs").contains("7 actions");
+        assert runs.audit(10,100,"balance").contains("7/10");
+        var boundary=new FightSeries();
+        for(int i=0;i<10;i++)boundary.add(new FightSeries.Point(i,i<7?1:2,"same",11200));
+        assert boundary.report(10,100,10,90,500).streak()==3;
+        var rows=List.of("token 172800000 1 2","token 172800000 1 2","bad x");
+        assert LinkHistory.compare(rows,rows,0,2).equals(new LinkHistory.Comparison(1,2,1));
+        try{
+            new NetworkPolicy.Ranges(List.of("::ffff:c000:201/24"));
+            throw new AssertionError("Mapped IPv4 accepted");
+        }catch(IllegalArgumentException expected){}
         var series=new FightSeries();
         for(int i=0;i<90;i++)series.add(new FightSeries.Point(i,1,"phase",13100,22500));
         for(int i=90;i<100;i++)series.add(new FightSeries.Point(i,2,i<96?"different":"phase",13100,22500));
