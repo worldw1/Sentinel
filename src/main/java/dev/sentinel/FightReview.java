@@ -18,7 +18,7 @@ final class FightReview implements Listener {
     private final Sentinel app;
     private final Map<UUID,State> states=new HashMap<>();
     private final Map<UUID,Watch> watches=new HashMap<>();
-    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance","cyclecost","phasegrid");
+    static final List<String> AUDITS=List.of("tickgrid","fightcheck","spread","holds","phasepairs","drift","spacing","runs","balance","cyclecost","phasegrid","handoff","totalgrid");
     private static final class Network {
         final Map<String,Integer> reasons=new TreeMap<>();
         final Deque<String> sequence=new ArrayDeque<>();
@@ -190,8 +190,10 @@ final class FightReview implements Listener {
             s.base=cycle.base;
             if(cycle.previous!=0&&cycle.previous==s.blast&&s.previous.equals("crystal"))
                 pair(s,"CrystalPhasePair","replace / hit",cycle.at-cycle.previous,elapsed);
-            if(s.previous.equals("anchor")&&s.transition==s.anchor&&cycle.at>=s.anchor)
+            if(s.previous.equals("anchor")&&s.transition==s.anchor&&cycle.at>=s.anchor){
+                pair(s,"AnchorToCrystalPhasePair","trigger / crystal / hit",cycle.at-s.anchor,elapsed);
                 add(s,"AnchorToCrystal","hit "+Math.round(elapsed/5e6)*5+"ms",cycle.at-s.anchor);
+            }
             add(s,"CrystalPredictC","after "+s.previous,elapsed);
             if(cycle.previous!=0&&cycle.previous==s.blast&&cycle.at>=cycle.previous)
                 add(s,"CrystalChainC","replace "+Math.round((cycle.at-cycle.previous)/5e6)*5+"ms",now-cycle.previous);
@@ -216,12 +218,16 @@ final class FightReview implements Listener {
     }
     void anchor(Player p,long start,long charge,long trigger,long cover,String side,org.bukkit.Location at){
         State s=recent(p);if(s==null||!healthy(p))return;
+        if(charge<start||trigger<charge)return;
+        if(cover<start||cover>trigger)cover=0;
         String path=cover==0?"charge-trigger":cover<charge?"cover-charge-trigger":"charge-cover-trigger";
         pair(s,"AnchorPhasePair",path,charge-start,trigger-charge);
         if(cover>=start&&cover<=trigger&&cover!=0)
             pair(s,"SafeAnchorPhasePair",path,cover-start,trigger-cover);
-        if(s.previous.equals("crystal")&&s.transition==s.blast&&start>=s.blast)
+        if(s.previous.equals("crystal")&&s.transition==s.blast&&start>=s.blast){
+            pair(s,"CrystalToAnchorPhasePair",path,start-s.blast,trigger-start);
             add(s,"CrystalToAnchor",path,start-s.blast);
+        }
         if(s.anchor!=0)add(s,"AnchorChain","trigger-place",start-s.anchor);
         if(s.anchor!=0&&start>=s.anchor)add(s,"AnchorChainB",path,trigger-s.anchor);
         if(cover!=0)add(s,"SafeAnchorB",side+" "+path,cover-start);
@@ -523,7 +529,8 @@ final class FightReview implements Listener {
                 int now=Bukkit.getCurrentTick();List<String> audit=new ArrayList<>();
                 if(s!=null)s.series.forEach((key,series)->{
                     if(!enabled(key))return;
-                    if(Set.of("phasepairs","cyclecost","phasegrid").contains(mode)?!key.endsWith("PhasePair"):!Set.of("CrystalAdaptive","AnchorAdaptive","SafeAnchorSequence").contains(key))return;
+                    if(Set.of("phasepairs","cyclecost","phasegrid","handoff","totalgrid").contains(mode)?!key.endsWith("PhasePair"):!Set.of("CrystalAdaptive","AnchorAdaptive","SafeAnchorSequence").contains(key))return;
+                    if(mode.equals("handoff")&&!Set.of("AnchorToCrystalPhasePair","CrystalToAnchorPhasePair").contains(key))return;
                     String line=series.audit(now,now-w.start+1,mode);
                     if(!line.isEmpty())audit.add(key+" • "+line);
                 });
