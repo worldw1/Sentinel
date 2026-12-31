@@ -14,8 +14,10 @@ final class Counter {
         }
         Anchor interact(UUID actor,boolean glowstone,int charges,int tick) {
             if (!owner.equals(actor)) return null;
+            if (charges==0&&!glowstone&&!armed)return this;
             if (glowstone && charges == 0) return new Anchor(owner, placed, true, false,tick);
-            if (charging && charges > 0 && !glowstone) return new Anchor(owner, placed, true, true,chargedAt);
+            if(charging&&glowstone&&charges>0&&charges<4&&!armed)return this;
+            if (charging && charges > 0 && (!glowstone||charges==4)) return new Anchor(owner, placed, true, true,chargedAt);
             return null;
         }
         Kind explosion(int now) {

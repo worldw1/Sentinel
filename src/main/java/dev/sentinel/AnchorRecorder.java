@@ -64,7 +64,7 @@ final class AnchorRecorder implements Listener {
         if(!a.owner.equals(p.getUniqueId())){pending.remove(at);return;}
         a.healthy&=eligible(p);
         if(glow&&charges==0)a.charge=now;
-        else if(!glow&&charges>0&&a.charge!=0){
+        else if((!glow||charges==4)&&charges>0&&a.charge!=0){
             a.click=now;a.clickTick=Bukkit.getCurrentTick();
             if(a.cover!=null&&(!a.cover.isChunkLoaded()||a.cover.getBlock().getType()!=a.material))a.cover=null;
         }
