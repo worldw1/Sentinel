@@ -25,6 +25,22 @@ final class Trend {
         if(match) {hits++;matches.merge(value,1,Integer::sum);}
         frequencies.merge(value,1,Integer::sum);
     }
+    record Recent(int fast,int total){
+        boolean rapid(){return total==10&&fast>=8;}
+        String display(){return fast+"/"+total+" fast";}
+    }
+    Recent recent(int now){
+        int n=0,fast=0;
+        Integer last=null;
+        for(var it=points.descendingIterator();it.hasNext()&&n<10;){
+            var p=it.next();
+            if(now-p.tick()>=600)break;
+            if(last!=null&&last==p.tick())continue;
+            last=p.tick();n++;
+            if(p.match())fast++;
+        }
+        return new Recent(fast,n);
+    }
     int total(){return points.size();}
     int matching(int v){return matches.getOrDefault(v,0);}
     int count(int v){return frequencies.getOrDefault(v,0);}
