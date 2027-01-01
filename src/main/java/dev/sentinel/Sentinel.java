@@ -297,6 +297,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
 
+        if(review && !detail.startsWith("Manual"))fightDesk.remember(p,detail);
         if(review)precision.existingReview(p,lower);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
