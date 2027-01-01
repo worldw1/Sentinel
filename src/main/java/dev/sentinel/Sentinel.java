@@ -345,6 +345,9 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(cmd.getName().equalsIgnoreCase("sentinel") && sub.equals("session")){
+            fightDesk.command(s,args,admin);return true;
+        }
         if(cmd.getName().equalsIgnoreCase("alts")){staffWatch.allLinks(s,args);return true;}
         if(cmd.getName().equalsIgnoreCase("sentinel")&&sub.equals("alerts")&&s instanceof Player staff){
             if(!admin&&!allowed(s,"review")&&!allowed(s,"progress")){
