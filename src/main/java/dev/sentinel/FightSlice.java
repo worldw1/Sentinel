@@ -38,7 +38,7 @@ final class FightSlice {
         if (early<4 || late<4 || fast*10<points.size()*9) return false;
         reviewed=true;
         lastReview=now;
-        points.clear();
+        // Keep the reviewed window available for export. The cooldown outlasts it.
         return true;
     }
 
