@@ -1,3 +1,12 @@
+## 2.3.0
+
+Combat session reports for Paper 1.21.11 by worldw1
+
+- Inspect confirmed crystal and anchor timings with /sentinel session <player>.
+- Open history for recent reviews or use export as an administrator.
+- Optional session alerts require sustained activity and stable latency. Disabled by default.
+- No new movement, inventory or automatic punishment checks. Live gameplay validation pending.
+
 ## 2.2.4
 
 Sentinel 2.2.4 by worldw1 for Paper 1.21.11
