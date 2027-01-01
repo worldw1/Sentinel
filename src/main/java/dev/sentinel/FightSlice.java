@@ -24,6 +24,24 @@ final class FightSlice {
         return true;
     }
 
+    boolean review(int now) {
+        trim(now);
+        if (points.size()<12 || (reviewed && now-lastReview<1200)) return false;
+        int early=0,late=0,fast=0;
+        var ping=points.stream().mapToInt(Point::ping).summaryStatistics();
+        if (ping.getMax()-ping.getMin()>40) return false;
+        for (var p:points) {
+            if (!p.fast()) continue;
+            fast++;
+            if (now-p.tick()>=100) early++; else late++;
+        }
+        if (early<4 || late<4 || fast*10<points.size()*9) return false;
+        reviewed=true;
+        lastReview=now;
+        points.clear();
+        return true;
+    }
+
     void reset() { points.clear(); }
     List<Point> rows(int now) { trim(now); return List.copyOf(points); }
 
