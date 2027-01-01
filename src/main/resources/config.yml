@@ -152,3 +152,7 @@ sus:
   discord: false
   # One review alert also qualifies. Progress events within five seconds count once.
   minimum-bursts: 3
+
+# Extra staff review only. Session summaries work even when notices are off.
+session-review:
+  enabled: false
