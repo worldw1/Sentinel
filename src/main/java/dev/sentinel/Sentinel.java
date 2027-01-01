@@ -26,6 +26,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Map<UUID, Hit> hits = new HashMap<>();
     private final Map<Kind,Integer> targets = new EnumMap<>(Kind.class);
     final YamlConfiguration data = new YamlConfiguration();
+    final FightDesk fightDesk=new FightDesk(this);
     final Discord discord = new Discord(getLogger());
     final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
@@ -74,6 +75,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private double limit;
 
     public void onEnable() {
+        getServer().getPluginManager().registerEvents(fightDesk,this);
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
         saveConfig();
@@ -100,6 +102,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
             if(tick%1200==0){staffWatch.expire();staffWatch.refresh();}
+            if(tick%20==0)fightDesk.audit();
             if(tick%100==0)staffWatch.tick();
             quality.tick(tick);
             bursts.tick(tick);
@@ -203,6 +206,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Kind kind = a.explosion(Bukkit.getCurrentTick());
         if(a.armed())investigation.event(Bukkit.getPlayer(a.owner()),"anchor","confirmed blast "+(Bukkit.getCurrentTick()-a.placed()+1)+"t");
         if(a.armed())sessions.anchor(Bukkit.getPlayer(a.owner()),state.getLocation(),Bukkit.getCurrentTick()-a.placed()+1);
+        if(a.armed()){
+            int duration=Bukkit.getCurrentTick()-a.placed()+1;
+            fightDesk.record(Bukkit.getPlayer(a.owner()),"anchor-ticks",duration,duration>=1 && duration<=2);
+        }
         if(kind!=null)bursts.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1);
         if(a.armed())analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
@@ -242,6 +249,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(player!=null)precision.confirmed(player,id,h.nanos());
             if(player!=null)investigation.broken(player,h.nanos());
             if(player!=null)sessions.crystal(player,h.nanos());
+            if(player!=null && h.nanos()>=0)fightDesk.record(player,"crystal-ms",
+                (int)Math.min(Integer.MAX_VALUE,h.nanos()/1000000L),h.nanos()<=50000000L);
             if(player!=null)bursts.crystal(player,h.nanos());
             if(player!=null)timing.crystal(player,tracked.start(),h.nanos());
             if(player!=null && yaw!=null) analysis.crystal(player,e.getLocation(),h.nanos(),
@@ -289,6 +298,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         String line=p.getName()+" | "+detail+" | "+quality.describe(p)+" • avg ping "+quality.average(p)+" ms";
         String lower=detail.toLowerCase(Locale.ROOT);
 
+        if(review && !detail.startsWith("Manual"))fightDesk.remember(p,detail);
         if(review)precision.existingReview(p,lower);
         String route=lower.contains("kick requested")?"punishment":
             (lower.startsWith("airborne") || lower.startsWith("manual movement") ||
@@ -337,6 +347,9 @@ public final class Sentinel extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         boolean admin = allowed(s,"admin");
         String sub=args.length==0?"setup":args[0].toLowerCase(Locale.ROOT);
+        if(cmd.getName().equalsIgnoreCase("sentinel") && sub.equals("session")){
+            fightDesk.command(s,args,admin);return true;
+        }
         if(cmd.getName().equalsIgnoreCase("alts")){staffWatch.allLinks(s,args);return true;}
         if(cmd.getName().equalsIgnoreCase("sentinel")&&sub.equals("alerts")&&s instanceof Player staff){
             if(!admin&&!allowed(s,"review")&&!allowed(s,"progress")){
