@@ -248,6 +248,8 @@ public final class Sentinel extends JavaPlugin implements Listener {
             if(player!=null)precision.confirmed(player,id,h.nanos());
             if(player!=null)investigation.broken(player,h.nanos());
             if(player!=null)sessions.crystal(player,h.nanos());
+            if(player!=null && h.nanos()>=0)fightDesk.record(player,"crystal-ms",
+                (int)Math.min(Integer.MAX_VALUE,h.nanos()/1000000L),h.nanos()<=50000000L);
             if(player!=null)bursts.crystal(player,h.nanos());
             if(player!=null)timing.crystal(player,tracked.start(),h.nanos());
             if(player!=null && yaw!=null) analysis.crystal(player,e.getLocation(),h.nanos(),
