@@ -62,6 +62,12 @@ final class Discord {
         embed.addProperty("description",message.substring(0,Math.min(3500,message.length())));
         embed.addProperty("timestamp",Instant.now().toString());
         embed.addProperty("color",route.equals("punishment")?0xd64654:0x149caa);
+        if(id!=null){
+            var footer=new JsonObject();
+            footer.addProperty("text","Sentinel by worldw1 • Check latency, TPS and combat context");
+            embed.add("footer",footer);
+            if(message.contains("Session review"))embed.addProperty("color",0xeab54f);
+        }
         if(heads&&id!=null){
             var thumb=new JsonObject();thumb.addProperty("url","https://mc-heads.net/avatar/"+id+"/64");embed.add("thumbnail",thumb);
         }
