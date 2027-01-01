@@ -51,6 +51,32 @@ public class CounterTest {
         assert Physics.predict(0,0,0,1,0,0,true,.13,0,0,0).outside();
     }
     public static void main(String[] args) {
+        for(int slow=0;slow<=3;slow++){
+            FightSlice boundary=new FightSlice();
+            for(int i=0;i<20;i++) boundary.add(new FightSlice.Point(20*i,i,10,200,i>=slow));
+            assert boundary.review(380)==(slow<=2);
+        }
+        FightSlice single=new FightSlice();
+        for(int i=0;i<20;i++) single.add(new FightSlice.Point(i,1,40,199,true));
+        assert !single.review(19);
+        FightSlice slice=new FightSlice();
+        for(int i=0;i<12;i++) {
+            var point=new FightSlice.Point(i*20,2,40,199,true);
+            assert slice.add(point);
+            assert !slice.add(point);
+        }
+        assert slice.summary(220).contains("12/12");
+        assert slice.review(220);
+        assert !slice.review(220);
+        assert slice.rows(220).size()==12;
+        assert !slice.review(221);
+        assert slice.rows(221).get(0).duration()==2;
+        assert slice.add(new FightSlice.Point(221,1,40,200,true));
+        assert !slice.add(new FightSlice.Point(222,1,40,180,true));
+        assert slice.rows(222).isEmpty();
+        for(int i=0;i<12;i++) slice.add(new FightSlice.Point(2000+i*20,1,i==5?120:25,200,true));
+        assert !slice.review(2220);
+        assert slice.rows(2820).isEmpty();
         diagnostics();
         Review220Test.run();
         var fresh=new FightSeries();
