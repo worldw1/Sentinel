@@ -26,6 +26,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private final Map<UUID, Hit> hits = new HashMap<>();
     private final Map<Kind,Integer> targets = new EnumMap<>(Kind.class);
     final YamlConfiguration data = new YamlConfiguration();
+    final FightDesk fightDesk=new FightDesk(this);
     final Discord discord = new Discord(getLogger());
     final Totems totems = new Totems(this);
     private final GrimRoute grim = new GrimRoute(this);
@@ -74,6 +75,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
     private double limit;
 
     public void onEnable() {
+        getServer().getPluginManager().registerEvents(fightDesk,this);
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
         saveConfig();
@@ -203,6 +205,10 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Kind kind = a.explosion(Bukkit.getCurrentTick());
         if(a.armed())investigation.event(Bukkit.getPlayer(a.owner()),"anchor","confirmed blast "+(Bukkit.getCurrentTick()-a.placed()+1)+"t");
         if(a.armed())sessions.anchor(Bukkit.getPlayer(a.owner()),state.getLocation(),Bukkit.getCurrentTick()-a.placed()+1);
+        if(a.armed()){
+            int duration=Bukkit.getCurrentTick()-a.placed()+1;
+            fightDesk.record(Bukkit.getPlayer(a.owner()),"anchor-ticks",duration,duration>=1 && duration<=2);
+        }
         if(kind!=null)bursts.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1);
         if(a.armed())analysis.anchor(Bukkit.getPlayer(a.owner()),Bukkit.getCurrentTick()-a.placed()+1,kind,a.armed()?Bukkit.getCurrentTick()-a.chargedAt():-1);
     }
