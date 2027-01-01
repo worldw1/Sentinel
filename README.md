@@ -1,14 +1,22 @@
-# Sentinel 2.2.4 · Paper 1.21.11
+# Sentinel 2.3.0 · Paper 1.21.11
 
 ## Network access and combat investigations by worldw1
 
 **[Field guide for staff and operators](FIELD-GUIDE.md)** · [Missing alerts checklist](worldw1-Alert-Checklist.pdf) · [Timing reference](worldw1-Timing-Card.pdf)
 
-[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.2.4/Sentinel-2.2.4.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.2.4/Sentinel-2.2.4-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.2.4.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.2.4.pdf)
+[Download the JAR](https://github.com/worldw1/Sentinel/releases/download/v2.3.0/Sentinel-2.3.0.jar) · [IntelliJ source](https://github.com/worldw1/Sentinel/releases/download/v2.3.0/Sentinel-2.3.0-source.zip) · [Staff PDF](worldw1-Sentinel-Staff-2.3.0.pdf) · [Setup PDF](worldw1-Sentinel-Setup-2.3.0.pdf)
 
 These are server-side observations. A timing match can request staff review. It cannot identify a mod, measure physical reaction speed or trigger punishment. No live PvP or combined-plugin validation has been performed for these changes.
 
-## What's new in 2.2.4
+## Combat sessions in 2.3.0
+
+Run `/sentinel session Alex` as a reviewer or administrator. Click refresh or history. Admins can use `/sentinel session Alex export` for a local CSV under plugins/Sentinel/exports. Restrict folder access and delete old exports. History holds eight non-manual reviews per player for up to 500 players in memory.
+
+The last 600 server ticks count one confirmed sample per mechanic per tick. Fast means an armed anchor blast in one or two inclusive ticks or a crystal break within 50 ms of placement. The median and p90 are server-observed durations. High latency, low TPS, manual weakness tests and teleports interrupt sampling. Other players can affect explosions.
+
+Optional config key `session-review.enabled` defaults to false. Enabling it requests review at 12 or more samples with at least 90% fast, at least four fast in the latest 100 ticks and four before that, and a ping range of at most 40 ms. Cooldown is 1200 ticks per active window. No new punishments. Review server conditions and spectate first.
+
+## Earlier changes in 2.2.4
 
 Sentinel 2.2.4 by worldw1 for Paper 1.21.11
 
@@ -439,7 +447,7 @@ One eligible cycle per server tick is scored. Health checks apply at placement, 
 
 ## Sentinel 2.2.4 by worldw1
 
-[Staff handbook](worldw1-Sentinel-Staff-2.2.4.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.2.4.pdf)
+[Staff handbook](worldw1-Sentinel-Staff-2.3.0.pdf) · [Setup and Discord](worldw1-Sentinel-Setup-2.3.0.pdf)
 
 The new combat and collision diagnostics have not been validated in live gameplay. Use them for staff review only. Inventory now includes armour changes, selected-slot timing and observed item use to consumption. Right-click events can be missing or repeated. Neither interval proves automation.
 
@@ -489,7 +497,7 @@ L1 means observe. L2 means two recent review families. L3 adds multiple PvP enco
 
 ## Alert evidence and guides
 
-[Staff handbook PDF](worldw1-Sentinel-Staff-2.2.4.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.2.4.pdf)
+[Staff handbook PDF](worldw1-Sentinel-Staff-2.3.0.pdf) · [Server setup PDF](worldw1-Sentinel-Setup-2.3.0.pdf)
 
 Staff alerts include ping, average ping, jitter, the last server tick duration, TPS and quality status. An anchor alert showing **2t, same duration 19/20 (95.0%)** means 19 observed cycles matched the current inclusive tick count. A percentage measures matching actions, never the probability of cheating. Compare sample size, timing and lag with /sentinel profile Alex and /sentinel replay Alex. Burst percentages count matching observed ticks in the latest window. The trigger requires two disjoint bursts. FastPlace reports placement rate and peak. No physical CPS is inferred.
 
@@ -537,8 +545,8 @@ On staging, compare slow and repeated sequences with a second observer. Verify o
 
 | Guide | Contents | Download |
 | --- | --- | --- |
-| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.2.4.pdf) |
-| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.2.4.pdf) |
+| Staff handbook | Manual checks, sample results, Weakness testing and reviewing alerts | [PDF](worldw1-Sentinel-Staff-2.3.0.pdf) |
+| Server setup | Paper installation, permissions, Discord webhooks and troubleshooting | [PDF](worldw1-Sentinel-Setup-2.3.0.pdf) |
 
 If you use Sentinel on your server and find it helpful, please consider [starring the repository](https://github.com/worldw1/Sentinel).
 
