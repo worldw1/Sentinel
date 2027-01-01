@@ -51,6 +51,14 @@ public class CounterTest {
         assert Physics.predict(0,0,0,1,0,0,true,.13,0,0,0).outside();
     }
     public static void main(String[] args) {
+        for(int slow=0;slow<=3;slow++){
+            FightSlice boundary=new FightSlice();
+            for(int i=0;i<20;i++) boundary.add(new FightSlice.Point(20*i,i,10,200,i>=slow));
+            assert boundary.review(380)==(slow<=2);
+        }
+        FightSlice single=new FightSlice();
+        for(int i=0;i<20;i++) single.add(new FightSlice.Point(i,1,40,199,true));
+        assert !single.review(19);
         FightSlice slice=new FightSlice();
         for(int i=0;i<12;i++) {
             var point=new FightSlice.Point(i*20,2,40,199,true);
