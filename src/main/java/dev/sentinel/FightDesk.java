@@ -28,6 +28,20 @@ final class FightDesk implements Listener {
         }
     }
 
+    void command(org.bukkit.command.CommandSender staff,String[] args,boolean admin){
+        if(!admin && !app.allowed(staff,"review")){staff.sendMessage("Review role required.");return;}
+        if(args.length<2){staff.sendMessage("/sentinel session <player>");return;}
+        Player p=Bukkit.getPlayerExact(args[1]);
+        if(p==null || (staff instanceof Player viewer && !viewer.canSee(p))){
+            staff.sendMessage("Choose a visible online player.");return;
+        }
+        var map=active.get(p.getUniqueId());
+        if(map==null){staff.sendMessage("No eligible samples.");return;}
+        int now=Bukkit.getCurrentTick();
+        staff.sendMessage("Session / "+p.getName()+" / last 600 ticks");
+        map.forEach((key,slice)->staff.sendMessage(key+" | "+slice.summary(now)));
+    }
+
     @EventHandler public void quit(PlayerQuitEvent e){active.remove(e.getPlayer().getUniqueId());}
     @EventHandler public void death(PlayerDeathEvent e){active.remove(e.getEntity().getUniqueId());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
