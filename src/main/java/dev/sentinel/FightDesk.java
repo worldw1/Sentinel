@@ -52,6 +52,26 @@ final class FightDesk implements Listener {
         }
         if(map==null){staff.sendMessage("No eligible samples.");return;}
         int now=Bukkit.getCurrentTick();
+        if(args.length>2 && args[2].equalsIgnoreCase("export")){
+            if(!admin){staff.sendMessage("Admin role required.");return;}
+            var csv=new StringBuilder("mechanic,age_ticks,duration,ping_ms,tps_tenths,fast\n");
+            map.forEach((key,slice)->slice.rows(now).forEach(row->csv.append(key).append(",")
+                .append(now-row.tick()).append(",").append(row.duration()).append(",")
+                .append(row.ping()).append(",").append(row.tps()).append(",").append(row.fast()).append("\n")));
+            var folder=app.getDataFolder().toPath().resolve("exports");
+            String filename=p.getUniqueId()+"-"+UUID.randomUUID()+".csv";
+            String snapshot=csv.toString();
+            Bukkit.getScheduler().runTaskAsynchronously(app,()->{
+                try{
+                    java.nio.file.Files.createDirectories(folder);
+                    java.nio.file.Files.writeString(folder.resolve(filename),snapshot,java.nio.file.StandardOpenOption.CREATE_NEW);
+                    Bukkit.getScheduler().runTask(app,()->staff.sendMessage("Saved exports/"+filename));
+                }catch(java.io.IOException ex){
+                    Bukkit.getScheduler().runTask(app,()->staff.sendMessage("Export failed. Check directory access."));
+                }
+            });
+            return;
+        }
         staff.sendMessage("Session / "+p.getName()+" / last 600 ticks");
         map.forEach((key,slice)->staff.sendMessage(key+" | "+slice.summary(now)));
     }
