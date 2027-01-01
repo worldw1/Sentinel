@@ -36,6 +36,20 @@ final class FightDesk implements Listener {
         rows.addLast(java.time.Instant.now()+" "+detail.substring(0,Math.min(detail.length(),240)));
     }
 
+    private void dashboard(Player staff,Player target,Map<String,FightSlice> map,int tick,boolean admin){
+        var aqua=net.kyori.adventure.text.format.NamedTextColor.AQUA;
+        staff.sendMessage(net.kyori.adventure.text.Component.text("SENTINEL   /   "+target.getName()+"   /   600 ticks",aqua));
+        map.forEach((key,slice)->staff.sendMessage(key+"   "+slice.summary(tick)));
+        var controls=net.kyori.adventure.text.Component.empty();
+        for(String action:List.of("refresh","history","export")){
+            if(action.equals("export")&&!admin)continue;
+            String cmd="/sentinel session "+target.getName()+" "+action;
+            controls=controls.append(net.kyori.adventure.text.Component.text("["+action+"]  ",aqua)
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand(cmd)));
+        }
+        staff.sendMessage(controls);
+    }
+
     void command(org.bukkit.command.CommandSender staff,String[] args,boolean admin){
         if(!admin && !app.allowed(staff,"review")){staff.sendMessage("Review role required.");return;}
         if(args.length<2){staff.sendMessage("/sentinel session <player>");return;}
