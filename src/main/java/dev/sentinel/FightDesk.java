@@ -86,6 +86,10 @@ final class FightDesk implements Listener {
             });
             return;
         }
+        if(staff instanceof Player viewer){
+            dashboard(viewer,p,map,now,admin);
+            return;
+        }
         staff.sendMessage("Session / "+p.getName()+" / last 600 ticks");
         map.forEach((key,slice)->staff.sendMessage(key+" | "+slice.summary(now)));
     }
