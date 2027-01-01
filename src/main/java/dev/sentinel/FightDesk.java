@@ -44,6 +44,12 @@ final class FightDesk implements Listener {
             staff.sendMessage("Choose a visible online player.");return;
         }
         var map=active.get(p.getUniqueId());
+        if(args.length>2 && args[2].equalsIgnoreCase("history")){
+            var rows=recent.get(p.getUniqueId());
+            if(rows==null)staff.sendMessage("No reviews retained.");
+            else rows.forEach(row->staff.sendMessage(row));
+            return;
+        }
         if(map==null){staff.sendMessage("No eligible samples.");return;}
         int now=Bukkit.getCurrentTick();
         staff.sendMessage("Session / "+p.getName()+" / last 600 ticks");
