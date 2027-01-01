@@ -102,6 +102,7 @@ public final class Sentinel extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             int tick = Bukkit.getCurrentTick();
             if(tick%1200==0){staffWatch.expire();staffWatch.refresh();}
+            if(tick%20==0)fightDesk.audit();
             if(tick%100==0)staffWatch.tick();
             quality.tick(tick);
             bursts.tick(tick);
