@@ -60,7 +60,9 @@ public class CounterTest {
         assert slice.summary(220).contains("12/12");
         assert slice.review(220);
         assert !slice.review(220);
-        assert slice.rows(220).isEmpty();
+        assert slice.rows(220).size()==12;
+        assert !slice.review(221);
+        assert slice.rows(221).get(0).duration()==2;
         assert slice.add(new FightSlice.Point(221,1,40,200,true));
         assert !slice.add(new FightSlice.Point(222,1,40,180,true));
         assert slice.rows(222).isEmpty();
