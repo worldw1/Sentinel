@@ -12,6 +12,13 @@ final class FightDesk implements Listener {
     private final Map<UUID,Map<String,FightSlice>> active=new HashMap<>();
     FightDesk(Sentinel app){this.app=app;}
 
+    void audit(){
+        active.keySet().removeIf(id->{
+            Player p=Bukkit.getPlayer(id);
+            return p==null || !app.analysis.healthy(p) || app.manualWeakness.running(p);
+        });
+    }
+
     void record(Player p,String key,int duration,boolean fast){
         if(p==null)return;
         if(!app.analysis.healthy(p)||app.manualWeakness.running(p)){
