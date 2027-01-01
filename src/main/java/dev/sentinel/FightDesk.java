@@ -28,6 +28,14 @@ final class FightDesk implements Listener {
         }
     }
 
+    private final Map<UUID,ArrayDeque<String>> recent=new LinkedHashMap<>();
+    void remember(Player p,String detail){
+        if(recent.size()>=500 && !recent.containsKey(p.getUniqueId()))recent.remove(recent.keySet().iterator().next());
+        var rows=recent.computeIfAbsent(p.getUniqueId(),k->new ArrayDeque<>());
+        while(rows.size()>=8)rows.removeFirst();
+        rows.addLast(java.time.Instant.now()+" "+detail.substring(0,Math.min(detail.length(),240)));
+    }
+
     void command(org.bukkit.command.CommandSender staff,String[] args,boolean admin){
         if(!admin && !app.allowed(staff,"review")){staff.sendMessage("Review role required.");return;}
         if(args.length<2){staff.sendMessage("/sentinel session <player>");return;}
