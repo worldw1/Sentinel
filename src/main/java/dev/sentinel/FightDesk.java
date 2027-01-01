@@ -30,8 +30,8 @@ final class FightDesk implements Listener {
             .computeIfAbsent(key,id->new FightSlice());
         if(!slice.add(new FightSlice.Point(tick,duration,p.getPing(),(int)(Bukkit.getTPS()[0]*10),fast)))return;
         if(app.getConfig().getBoolean("session-review.enabled",false) && fast){
-            String summary=slice.summary(tick);
-            if(slice.review(tick))app.notice(p,"Session review "+key+" | "+summary+" | inspect before action",true);
+
+            if(slice.review(tick))app.notice(p,"Session review "+key+" | "+slice.summary(tick)+" | inspect before action",true);
         }
     }
 
@@ -57,6 +57,8 @@ final class FightDesk implements Listener {
         staff.sendMessage(controls);
     }
 
+    private final Map<UUID,Integer> exportAt=new HashMap<>();
+
     void command(org.bukkit.command.CommandSender staff,String[] args,boolean admin){
         if(!admin && !app.allowed(staff,"review")){staff.sendMessage("Review role required.");return;}
         if(args.length<2){staff.sendMessage("/sentinel session <player>");return;}
@@ -75,6 +77,14 @@ final class FightDesk implements Listener {
         int now=Bukkit.getCurrentTick();
         if(args.length>2 && args[2].equalsIgnoreCase("export")){
             if(!admin){staff.sendMessage("Admin role required.");return;}
+            if(map.values().stream().allMatch(slice->slice.rows(now).isEmpty())){
+                staff.sendMessage("No current samples to export.");return;
+            }
+            Integer last=exportAt.get(p.getUniqueId());
+            if(last!=null && now-last<200){
+                staff.sendMessage("Please wait ten seconds between exports for the same player.");return;
+            }
+            exportAt.put(p.getUniqueId(),now);
             var csv=new StringBuilder("mechanic,age_ticks,duration,ping_ms,tps_tenths,fast\n");
             map.forEach((key,slice)->slice.rows(now).forEach(row->csv.append(key).append(",")
                 .append(now-row.tick()).append(",").append(row.duration()).append(",")
@@ -101,7 +111,7 @@ final class FightDesk implements Listener {
         map.forEach((key,slice)->staff.sendMessage(key+" | "+slice.summary(now)));
     }
 
-    @EventHandler public void quit(PlayerQuitEvent e){active.remove(e.getPlayer().getUniqueId());}
+    @EventHandler public void quit(PlayerQuitEvent e){exportAt.remove(e.getPlayer().getUniqueId());active.remove(e.getPlayer().getUniqueId());}
     @EventHandler public void death(PlayerDeathEvent e){active.remove(e.getEntity().getUniqueId());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){active.remove(e.getPlayer().getUniqueId());}
